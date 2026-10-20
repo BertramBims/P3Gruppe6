@@ -153,7 +153,7 @@ namespace Mediapipe.Unity.Sample.FaceLandmarkDetection
       }
     }
 
-    private void OnFaceLandmarkDetectionOutput(FaceLandmarkerResult result, Image image, long timestamp)
+    protected virtual void OnFaceLandmarkDetectionOutput(FaceLandmarkerResult result, Image image, long timestamp)
     {
       _faceLandmarkerResultAnnotationController.DrawLater(result);
     }
