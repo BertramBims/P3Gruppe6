@@ -6,6 +6,10 @@ using System;
 
 public class Diagnostics : MonoBehaviour
 {
+    private string _lastApp = "";
+    private float _appSwitchTime = 0f;
+    private bool _reportedForThisApp = false;
+
     // Win32 API imports
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
@@ -88,11 +92,28 @@ public class Diagnostics : MonoBehaviour
     // --- Example usage in Update ---
     void Update()
     {
-        if (DidSwitchWindow())
+        string current = GetForegroundProcessName();
+
+        // Detect a switch
+        if (current != _lastApp)
         {
-            string app = GetForegroundProcessName();
+            _lastApp = current;
+            _appSwitchTime = Time.time;   // reset the timer
+            _reportedForThisApp = false;   // reset here
+        }
+
+        // How long have we been in this app?
+        float timeInApp = Time.time - _appSwitchTime;
+
+        // Only report once the user has STAYED in the app for a while
+        if (timeInApp > 5f && !_reportedForThisApp)
+        {
             string title = GetForegroundWindowTitle();
-            UnityEngine.Debug.Log($"Switched to: {app} | {title}");
+            UnityEngine.Debug.Log($"In app: {current} | {title} | for {timeInApp:F1}s");
+
+            // TODO: raise your procrastination score here if it's a distracting app
+            _reportedForThisApp = true;
         }
     }
+    
 }
