@@ -14,7 +14,6 @@ public class PlayerHorde : MonoBehaviour
 
     private List<Player> players = new List<Player>(MaxPoolSize);
     private PlayerHero hero;
-    private float effectivedamage;
 
     void Awake()
     {

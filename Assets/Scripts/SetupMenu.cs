@@ -14,6 +14,7 @@ public class SetupMenu : MonoBehaviour
 
     private void Start()
     {
+        Time.timeScale = 0f; // Pause the game while in setup menu
         // Build the list of running apps
         string[] apps = _diagnostics.GetAllRunningProcesses();
         foreach (string app in apps)
@@ -22,7 +23,7 @@ public class SetupMenu : MonoBehaviour
             toggle.GetComponentInChildren<TextMeshProUGUI>().text = app;
             _toggles.Add(toggle);
         }
-
+        
         _confirmButton.onClick.AddListener(OnConfirm);
     }
 
@@ -37,6 +38,7 @@ public class SetupMenu : MonoBehaviour
         }
 
         _diagnostics.SetVerifiedApps(verified);
+        Time.timeScale = 1f; // Resume the game
         gameObject.SetActive(false); // hide the menu, start the session
     }
 }
