@@ -15,7 +15,7 @@ public class ProcrastinationMonitor : MonoBehaviour
 
     private void Update()
     {
-        float cvScore = 0f;
+        float cvScore = 1f;
         if(_faceDetector != null && _faceDetector.Reading.FacePresent)
         {
             // Face signals: looking down is the big one, head turn adds a bit
@@ -27,7 +27,7 @@ public class ProcrastinationMonitor : MonoBehaviour
             ? _systemDiagnostics.currentDistractionScore
             : 0f;
 
-        sysScore = 1 - sysScore;
+        //sysScore = 1 - sysScore;
 
         DistractionScore = Mathf.Clamp01(cvScore * _cvWeight + sysScore * _sysWeight);
         Debug.Log($"Distraction score: {DistractionScore}, diagnostics: {sysScore}, face: {cvScore}");

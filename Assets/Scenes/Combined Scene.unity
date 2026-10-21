@@ -1069,6 +1069,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Terrain
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: de9922c036003b24c9c817d67cd64970, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1346,7 +1350,7 @@ MonoBehaviour:
   crabCapsulePrefab: {fileID: 55448575811381988, guid: cae9cd4326cb62f43a017cff1294e95e, type: 3}
   gridColumns: 6
   spacing: 6
-  hordeSize: 50
+  hordeSize: 25
 --- !u!4 &1593710910
 Transform:
   m_ObjectHideFlags: 0

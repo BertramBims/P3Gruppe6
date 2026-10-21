@@ -28,7 +28,7 @@ public class CombatManager : MonoBehaviour
         while (timer > 0)
         {
             // Player horde attacks
-            while (procrastinationMonitor.DistractionScore < 0.5f)
+            while (procrastinationMonitor.DistractionScore > 0.35f)
             {
                 yield return null; // Wait until the player stops procrastinating
             }
