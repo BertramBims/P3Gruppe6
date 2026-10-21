@@ -3,40 +3,41 @@ using UnityEngine;
 
 public class PlayerHorde : MonoBehaviour
 {
-    [SerializeField] private List<PlayerType> playerTypes = new List<PlayerType>();
-    [SerializeField] private int gridColumns = 2;
-    [SerializeField] private float spacing = 1.5f;
+    private const int MaxPoolSize = 25;
 
-    private List<Player> players = new List<Player>();
+    [SerializeField] private GameObject heroPrefab;
+    [SerializeField] private GameObject playerPrefab;
+    [SerializeField] private int gridColumns = 5;
+    [SerializeField] private float spacing = 1.5f;
+    [SerializeField] private Vector3 heroSpawnOffset = new Vector3(0f, 0f, 3f);
+    public int hordeSize = 10;
+
+    private List<Player> players = new List<Player>(MaxPoolSize);
+    private PlayerHero hero;
+    private float effectivedamage;
 
     void Awake()
     {
         BuildHorde();
+        SpawnHero();
     }
 
     private void BuildHorde()
     {
         players.Clear();
 
-        if (playerTypes == null || playerTypes.Count == 0)
+        if (playerPrefab == null)
         {
-            Debug.LogWarning("PlayerHorde: No player types assigned.");
+            Debug.LogWarning("PlayerHorde: No player prefab assigned.");
             return;
         }
 
-        int rowCount = Mathf.CeilToInt(playerTypes.Count / (float)gridColumns);
+        int poolSize = Mathf.Min(MaxPoolSize, hordeSize);
+        int rowCount = Mathf.CeilToInt(poolSize / (float)gridColumns);
 
-        for (int i = 0; i < playerTypes.Count; i++)
+        for (int i = 0; i < poolSize; i++)
         {
-            PlayerType type = playerTypes[i];
-
-            if (type == null || type.prefab == null)
-            {
-                Debug.LogWarning($"PlayerHorde: Player type at index {i} is missing its prefab.");
-                continue;
-            }
-
-            GameObject playerObject = Instantiate(type.prefab, transform);
+            GameObject playerObject = Instantiate(playerPrefab, transform);
             Player player = playerObject.GetComponent<Player>();
 
             if (player == null)
@@ -44,7 +45,14 @@ public class PlayerHorde : MonoBehaviour
                 player = playerObject.AddComponent<Player>();
             }
 
-            player.playerType = type;
+            if (player.playerType == null)
+            {
+                Player prefabPlayer = playerPrefab.GetComponent<Player>();
+                if (prefabPlayer != null && prefabPlayer.playerType != null)
+                {
+                    player.playerType = prefabPlayer.playerType;
+                }
+            }
 
             int column = i % gridColumns;
             int row = i / gridColumns;
@@ -62,7 +70,31 @@ public class PlayerHorde : MonoBehaviour
         }
     }
 
-    public int hordeSize = 10;
+    private void SpawnHero()
+    {
+        if (heroPrefab == null)
+        {
+            Debug.LogWarning("PlayerHorde: No hero prefab assigned.");
+            return;
+        }
+
+        GameObject heroObject = Instantiate(heroPrefab, transform);
+        hero = heroObject.GetComponent<PlayerHero>();
+
+        if (hero == null)
+        {
+            hero = heroObject.AddComponent<PlayerHero>();
+        }
+
+        PlayerHero prefabHeroPlayer = heroPrefab.GetComponent<PlayerHero>();
+        if (prefabHeroPlayer != null && prefabHeroPlayer.heroType != null)
+        {
+            hero.heroType = prefabHeroPlayer.heroType;
+        }
+
+        heroObject.transform.localPosition = heroSpawnOffset;
+        heroObject.transform.localRotation = Quaternion.identity;
+    }
 
     public int TotalDamage()
     {
@@ -74,6 +106,11 @@ public class PlayerHorde : MonoBehaviour
             {
                 damage += player.playerType.damage;
             }
+        }
+
+        if (hero != null && hero.heroType != null)
+        {
+            damage = Mathf.RoundToInt(damage * hero.heroType.damageMultiplier);
         }
 
         return damage;

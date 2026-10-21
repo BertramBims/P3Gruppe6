@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6040788730830376856}
-  - component: {fileID: 1738746851511379023}
+  - component: {fileID: -2453036236456592857}
   m_Layer: 0
   m_Name: DuckHeroPrefab
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 208723897242748956}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1738746851511379023
+--- !u!114 &-2453036236456592857
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -42,10 +42,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 895825530215495600}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 57f06868e5da320459083312e50a5998, type: 3}
+  m_Script: {fileID: 11500000, guid: 4945b62d45e351849aab7b34d009393e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Player
-  playerType: {fileID: 11400000, guid: a991a969e571e75468e65848d3d9492e, type: 2}
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHero
+  heroType: {fileID: 11400000, guid: f595157e265e8f84fa0b5b09e6258612, type: 2}
 --- !u!1001 &391584718974840823
 PrefabInstance:
   m_ObjectHideFlags: 0
