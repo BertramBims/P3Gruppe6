@@ -44,6 +44,11 @@ public class DuckArmyManager : MonoBehaviour
         };
     }
 
+    private void OnEnable()
+    {
+        RefreshAllCards();
+    }
+
     public void RefreshAllCards()
     {
         for (int i = 0; i < cards.Length; i++)
