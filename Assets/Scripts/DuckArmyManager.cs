@@ -31,7 +31,17 @@ public class DuckArmyManager : MonoBehaviour
             ownedSoldiers = new[] { new DuckSoldierInstance { typeId = "Duck-Private", level = 1 } };
 
         RefreshAllCards();
-        OnLevelUp += (s, lvl) => RefreshAllCards();
+        OnLevelUp += (s, lvl) =>
+        {
+            RefreshAllCards();
+            // Find the card for this soldier and play its animation.
+            foreach (var card in cards)
+            {
+                var fb = card.GetComponent<LevelUpFeedback>();
+                if (fb != null) fb.PlayLevelUp();
+                break; // only one soldier levels up at a time here
+            }
+        };
     }
 
     public void RefreshAllCards()
