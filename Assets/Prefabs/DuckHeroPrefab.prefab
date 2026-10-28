@@ -118,6 +118,22 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -1823322365421230674, guid: d4d145c2b029e294c88da6b62bd8e3ed, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3e092a79788b8864c960e8803a632639, type: 2}
+    - target: {fileID: -1461304994638716399, guid: d4d145c2b029e294c88da6b62bd8e3ed, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 32c4e5a7bfe4b324ba54868b70f41cc2, type: 2}
+    - target: {fileID: 6829333093618665122, guid: d4d145c2b029e294c88da6b62bd8e3ed, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 56c80021f073f87488fd2ed86563f71e, type: 2}
+    - target: {fileID: 8730303016566787287, guid: d4d145c2b029e294c88da6b62bd8e3ed, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 56c80021f073f87488fd2ed86563f71e, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
