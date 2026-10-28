@@ -13,7 +13,7 @@ public class SetupMenu : MonoBehaviour
     [SerializeField] private Button _confirmButton;
 
     [Header("Mission Setup")]
-    [SerializeField] private Button[] _starButtons;
+    [SerializeField] private TMP_Dropdown _starDropdown;
     [SerializeField] private TMP_Text _starLabel;
     [SerializeField] private TMP_Text _durationText;
 
@@ -77,19 +77,11 @@ public class SetupMenu : MonoBehaviour
         }
 
         // Connect the star buttons.
-        if (_starButtons != null)
+        if (_starDropdown != null)
         {
-            for (int i = 0; i < _starButtons.Length; i++)
-            {
-                if (_starButtons[i] == null)
-                    continue;
-
-                int stars = i + 1;
-
-                _starButtons[i].onClick.AddListener(
-                    () => SelectStars(stars)
-                );
-            }
+            _starDropdown.onValueChanged.AddListener(
+                delegate { SelectStars(_starDropdown); }
+            );
         }
 
         // Connect the Confirm button.
@@ -97,14 +89,11 @@ public class SetupMenu : MonoBehaviour
             _confirmButton.onClick.AddListener(OnConfirm);
         else
             Debug.LogError("Confirm Button is not assigned!");
-
-        // Default to a one-star, 20-minute session.
-        SelectStars(1);
     }
 
-    private void SelectStars(int stars)
+    private void SelectStars(TMP_Dropdown change)
     {
-        _selectedStars = Mathf.Clamp(stars, 1, 5);
+        _selectedStars = Mathf.Clamp(change.value + 1, 1, 5);
 
         int minutes = _selectedStars * 20;
 
@@ -119,28 +108,6 @@ public class SetupMenu : MonoBehaviour
         {
             _durationText.text =
                 "Focus time: " + minutes + " minutes";
-        }
-
-        // Highlight the selected star button.
-        if (_starButtons == null)
-            return;
-
-        for (int i = 0; i < _starButtons.Length; i++)
-        {
-            Button button = _starButtons[i];
-
-            if (button == null)
-                continue;
-
-            Image buttonImage = button.GetComponent<Image>();
-
-            if (buttonImage != null)
-            {
-                buttonImage.color =
-                    (i == _selectedStars - 1)
-                    ? _selectedColor
-                    : _normalColor;
-            }
         }
     }
 
