@@ -30,11 +30,8 @@ public class SessionRewards : MonoBehaviour
 
     public void AddXP(int amount)
     {
-        Debug.Log("-1");
         DuckSoldierInstance soldier = DuckArmyManager.Instance.ownedSoldiers[0];
-        Debug.Log("1");
         pendingGrants.Add(new XPGrant { soldier = soldier, amount = amount });
-        Debug.Log("2");
     }
 
     public void OnSessionFinished()
@@ -54,6 +51,7 @@ public class SessionRewards : MonoBehaviour
         }
 
         pendingGrants.Clear();
+        SaveSystem.Save(DuckArmyManager.Instance);
     }
 
     public void BackToMainMenu()
