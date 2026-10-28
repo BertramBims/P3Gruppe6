@@ -38,8 +38,12 @@ public class DuckArmyManager : MonoBehaviour
             foreach (var card in cards)
             {
                 var fb = card.GetComponent<LevelUpFeedback>();
-                if (fb != null) fb.PlayLevelUp();
-                break; // only one soldier levels up at a time here
+                var cardSoldier = card.GetComponent<DuckSoldierCard>();
+                if (fb != null && cardSoldier != null && cardSoldier.soldier == s)
+                {
+                    fb.PlayLevelUp();
+                    break;
+                } 
             }
         };
     }
@@ -86,6 +90,8 @@ public class DuckArmyManager : MonoBehaviour
             soldier.level++;
             OnLevelUp?.Invoke(soldier, soldier.level);
         }
+
+        RefreshAllCards();
 
         SaveSystem.Save(this);
     }

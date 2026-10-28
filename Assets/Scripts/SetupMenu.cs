@@ -11,17 +11,12 @@ public class SetupMenu : MonoBehaviour
     [SerializeField] private GameObject _checkboxPrefab;
     [SerializeField] private Transform _listParent;
     [SerializeField] private Button _confirmButton;
+    [SerializeField] private GameObject[] _objectsToDisable;
 
     [Header("Mission Setup")]
     [SerializeField] private TMP_Dropdown _starDropdown;
     [SerializeField] private TMP_Text _starLabel;
     [SerializeField] private TMP_Text _durationText;
-
-    [Header("Star Button Colors")]
-    [SerializeField]
-    private Color _selectedColor = new Color(1f, 0.75f, 0.2f);
-
-    [SerializeField] private Color _normalColor = Color.white;
 
     // Mission information accessible to other scripts.
     public static int SelectedStars = 1;
@@ -137,6 +132,7 @@ public class SetupMenu : MonoBehaviour
         // Save the selected duration.
         SelectedStars = _selectedStars;
         PlannedDurationSeconds = SelectedStars * 20f * 60f;
+        GetComponent<SessionTimer>().StartTimer(PlannedDurationSeconds);
 
         Debug.Log("Selected apps: " + verified.Count);
         Debug.Log("Selected stars: " + SelectedStars);
@@ -147,7 +143,12 @@ public class SetupMenu : MonoBehaviour
 
         // Resume gameplay and close the menu.
         Time.timeScale = 1f;
-        gameObject.SetActive(false);
+        //gameObject.SetActive(false);
+
+        for (int i = 0; i < _objectsToDisable.Length; i++)
+        {
+            _objectsToDisable[i].SetActive(false);
+        }
     }
 
     private void OnDestroy()

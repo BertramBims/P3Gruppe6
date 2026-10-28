@@ -11,7 +11,7 @@ public class DuckSoldierCard : MonoBehaviour
     public Image xpFill;
     public TMP_Text xpText;
 
-    private DuckSoldierInstance soldier;
+    public DuckSoldierInstance soldier;
     private DuckSoldierType type;
 
     public void Setup(DuckSoldierInstance soldier, DuckSoldierType type)
