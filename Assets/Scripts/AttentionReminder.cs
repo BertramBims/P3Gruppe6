@@ -94,7 +94,6 @@ public class AttentionReminder : MonoBehaviour
 
         if (reminderText != null)
         {
-            reminderText.text = "Quack!!!!! Lock in!!!!!!!!!!!!!!";
             reminderText.gameObject.SetActive(true);
         }
 

@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: CrabCapsule
   m_EditorClassIdentifier: Assembly-CSharp::EnemyType
   health: 10
-  xp: 5
+  xp: 2
   lootDropChance: 2

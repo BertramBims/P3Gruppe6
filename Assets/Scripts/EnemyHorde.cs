@@ -126,6 +126,8 @@ public class EnemyHorde : MonoBehaviour
         if (enemyType != null)
         {
             Debug.Log($"Awarded {enemyType.xp} XP");
+            GameObject.Find("Canvas").GetComponent<SessionRewards>().AddXP(enemyType.xp);
+            Debug.Log("0");
 
             if (Random.Range(0f, 100f) < enemyType.lootDropChance)
             {

@@ -16,6 +16,8 @@ public class SessionRewards : MonoBehaviour
 
     private List<XPGrant> pendingGrants = new List<XPGrant>();
 
+    [SerializeField] private AudioClip _sessionEndSFX;
+
     public GameObject _sessionFinishedMenu;
 
     [Header("Reward pacing")]
@@ -26,13 +28,18 @@ public class SessionRewards : MonoBehaviour
         GetComponent<SessionTimer>().OnTimerComplete += OnSessionFinished;
     }
 
-    public void AddXP(DuckSoldierInstance soldier, int amount)
+    public void AddXP(int amount)
     {
+        Debug.Log("-1");
+        DuckSoldierInstance soldier = DuckArmyManager.Instance.ownedSoldiers[0];
+        Debug.Log("1");
         pendingGrants.Add(new XPGrant { soldier = soldier, amount = amount });
+        Debug.Log("2");
     }
 
     public void OnSessionFinished()
     {
+        AudioManager.Instance.PlaySfxClip(_sessionEndSFX);
         _sessionFinishedMenu.SetActive(true);
         StartCoroutine(GrantAllRewards());
         Debug.Log("Session finished!");

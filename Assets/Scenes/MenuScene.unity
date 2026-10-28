@@ -1563,6 +1563,10 @@ MonoBehaviour:
   levelText: {fileID: 434687243}
   xpFill: {fileID: 1346636364}
   xpText: {fileID: 1563137013}
+  soldier:
+    typeId: 
+    level: 1
+    xp: 0
 --- !u!114 &476488929
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2022,7 +2026,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da5f4ec132d5c0a44b6edab7a5ccf647, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
-  _sfxAudioSource: {fileID: 0}
+  _sfxAudioSource: {fileID: 1740039187}
 --- !u!4 &960172061
 Transform:
   m_ObjectHideFlags: 0

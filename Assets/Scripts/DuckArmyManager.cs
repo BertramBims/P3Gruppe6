@@ -20,16 +20,16 @@ public class DuckArmyManager : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
         DontDestroyOnLoad(gameObject);
-    }
 
-    void Start()
-    {
         var data = SaveSystem.Load();
         if (data != null && data.soldiers != null)
             ownedSoldiers = data.soldiers;
         else
             ownedSoldiers = new[] { new DuckSoldierInstance { typeId = "Duck-Private", level = 1 } };
+    }
 
+    void Start()
+    {
         RefreshAllCards();
         OnLevelUp += (s, lvl) =>
         {
