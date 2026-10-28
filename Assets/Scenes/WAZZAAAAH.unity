@@ -2327,7 +2327,7 @@ MonoBehaviour:
   faceRunner: {fileID: 888457919}
   reminderText: {fileID: 38939809}
   quackSound: {fileID: 8300000, guid: 0f1defac68825c4409f16a4882e00f93, type: 3}
-  lookingDownThreshold: 0.45
+  lookingDownThreshold: 0.55
   headTurnThreshold: 0.45
   secondsBeforeReminder: 4
   secondsToRegainFocus: 2
