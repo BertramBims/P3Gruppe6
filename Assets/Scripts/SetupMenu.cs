@@ -22,6 +22,9 @@ public class SetupMenu : MonoBehaviour
     public static int SelectedStars = 1;
     public static float PlannedDurationSeconds = 1200f;
 
+    public bool testing;
+    public Image buttonImage;
+
     private readonly List<Toggle> _toggles = new List<Toggle>();
 
     private int _selectedStars = 1;
@@ -129,9 +132,15 @@ public class SetupMenu : MonoBehaviour
         if (_diagnostics != null)
             _diagnostics.SetVerifiedApps(verified);
 
+
+
         // Save the selected duration.
         SelectedStars = _selectedStars;
         PlannedDurationSeconds = SelectedStars * 20f * 60f;
+
+        if (testing == true)
+            PlannedDurationSeconds = 90f;
+
         GetComponent<SessionTimer>().StartTimer(PlannedDurationSeconds);
 
         Debug.Log("Selected apps: " + verified.Count);
@@ -155,5 +164,18 @@ public class SetupMenu : MonoBehaviour
     {
         if (_confirmButton != null)
             _confirmButton.onClick.RemoveListener(OnConfirm);
+    }
+
+    public void testToggle()
+    {
+        if (!testing)
+        {
+            testing = true;
+            buttonImage.color = Color.green;
+        } else
+        {
+            testing = false;
+            buttonImage.color = Color.red;
+        }
     }
 }

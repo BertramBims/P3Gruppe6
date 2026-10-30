@@ -5,6 +5,6 @@ public class MainMenu : MonoBehaviour
 {
     public void StartPlaying()
     {
-        SceneManager.LoadScene("Combined2");
+        SceneManager.LoadScene("WAZZAAAAH");
     }
 }
