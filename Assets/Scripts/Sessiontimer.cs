@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using TMPro;
 
 public class SessionTimer : MonoBehaviour
@@ -12,6 +13,8 @@ public class SessionTimer : MonoBehaviour
 
     private float remainingSeconds;
     private bool isRunning;
+
+    public GameObject pausePanel;
 
     private void Start()
     {
@@ -48,5 +51,24 @@ public class SessionTimer : MonoBehaviour
         int minutes = totalSeconds / 60;
         int seconds = totalSeconds % 60;
         timerText.text = $"{minutes:00}:{seconds:00}"; // "25:00"
+    }
+
+    public void PauseGame(InputAction.CallbackContext ctx)
+    {
+        if (!isRunning) return;
+
+        if (ctx.performed)
+        {
+            if (pausePanel.activeInHierarchy == true)
+            {
+                Time.timeScale = 1.0f;
+                pausePanel.SetActive(false);
+            }
+            else
+            {
+                Time.timeScale = 0f;
+                pausePanel.SetActive(true);
+            }
+        }
     }
 }

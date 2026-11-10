@@ -27,6 +27,9 @@ public class ProcrastinationMonitor : MonoBehaviour
             ? _systemDiagnostics.currentDistractionScore
             : 0f;
 
+        if (_faceDetector == null)
+            cvScore = sysScore;
+
         //sysScore = 1 - sysScore;
 
         DistractionScore = Mathf.Clamp01(cvScore * _cvWeight + sysScore * _sysWeight);

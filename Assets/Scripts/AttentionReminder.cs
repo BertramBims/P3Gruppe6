@@ -25,6 +25,8 @@ public class AttentionReminder : MonoBehaviour
     private float reminderTimer;
     private bool reminderShown;
 
+    public TMP_Text sensitivityText;
+
     private void Start()
     {
         HideReminder();
@@ -119,5 +121,33 @@ public class AttentionReminder : MonoBehaviour
         {
             reminderText.gameObject.SetActive(false);
         }
+    }
+
+    public void ChangeSensitivity(float newSensitivity)
+    {
+        secondsBeforeReminder = newSensitivity switch
+        {
+            < 1f => 0f,
+            < 2f => 1f,
+            < 3f => 2f,
+            < 4f => 5f,
+            < 5f => 10f,
+            < 6f => 30f,
+            _ => float.PositiveInfinity // "Never"
+        };
+
+        UpdateLabel();
+    }
+
+    public void UpdateLabel()
+    {
+        string unit = Mathf.Approximately(secondsBeforeReminder, 1f) ? "second" : "seconds";
+        sensitivityText.text = $"Reminder after {secondsBeforeReminder} {unit}.";
+
+        if (secondsBeforeReminder == 0f)
+            sensitivityText.text = "Sends reminder immediately.";
+
+        if (secondsBeforeReminder == float.PositiveInfinity)
+            sensitivityText.text = "Never sends a reminder.";
     }
 }
