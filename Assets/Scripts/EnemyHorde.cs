@@ -23,8 +23,11 @@ public class EnemyHorde : MonoBehaviour
     [Tooltip("Seconds before a dead crab comes back as a reinforcement.")]
     [SerializeField, Min(0f)] private float reinforcementDelay = 1.5f;
 
-    [Tooltip("Optional. Where reinforcements appear, keeping their grid formation. Empty = the crab's original slot.")]
-    [SerializeField] private Transform reinforcementPoint;
+    [Tooltip("Used in order: 1, 2, 3 … then back to 1. A full respawn puts the whole horde in formation at the next point; single reinforcements (Horde Size > 25) each take the next point. Empty = around this object.")]
+    [SerializeField] private Transform[] spawnPoints;
+
+    [Tooltip("Random spread around a spawn point, so crabs that land on the same point don't stack.")]
+    [SerializeField, Min(0f)] private float spawnScatterRadius = 1.5f;
 
     [Header("Rewards")]
     [Tooltip("Found automatically if left empty.")]
@@ -34,6 +37,7 @@ public class EnemyHorde : MonoBehaviour
 
     private int deathCount;
     private int spawnedCount;
+    private int nextSpawnPointIndex;
 
     public event System.Action Defeated;
 
@@ -91,10 +95,14 @@ public class EnemyHorde : MonoBehaviour
         deathCount = 0;
         spawnedCount = crabs.Count;
 
+        // The whole new horde appears in grid formation around the next spawn point.
+        // The cycle index is NOT reset here, so each respawn moves on to the next point.
+        Transform spawnPoint = GetNextSpawnPoint();
+        Transform origin = spawnPoint != null ? spawnPoint : transform;
+
         foreach (CrabSlot slot in crabs)
         {
-            Vector3 position = transform.TransformPoint(slot.LocalSlot);
-            ActivateAt(slot, position);
+            ActivateAt(slot, origin.TransformPoint(slot.LocalSlot));
         }
 
         Debug.Log("Enemy Horde respawned!");
@@ -179,8 +187,74 @@ public class EnemyHorde : MonoBehaviour
     {
         yield return new WaitForSeconds(reinforcementDelay);
 
-        Transform origin = reinforcementPoint != null ? reinforcementPoint : transform;
-        ActivateAt(slot, origin.TransformPoint(slot.LocalSlot));
+        ActivateAt(slot, GetReinforcementPosition(slot));
+    }
+
+    private Vector3 GetReinforcementPosition(CrabSlot slot)
+    {
+        Transform spawnPoint = GetNextSpawnPoint();
+
+        if (spawnPoint == null)
+        {
+            // No spawn points set up: fall back to the crab's original grid slot.
+            return transform.TransformPoint(slot.LocalSlot);
+        }
+
+        Vector2 scatter = Random.insideUnitCircle * spawnScatterRadius;
+        return spawnPoint.position + new Vector3(scatter.x, 0f, scatter.y);
+    }
+
+    private Transform GetNextSpawnPoint()
+    {
+        if (spawnPoints == null || spawnPoints.Length == 0)
+        {
+            return null;
+        }
+
+        // Try each point at most once, skipping empty slots in the array.
+        for (int attempt = 0; attempt < spawnPoints.Length; attempt++)
+        {
+            Transform candidate = spawnPoints[nextSpawnPointIndex];
+
+            // % wraps the index back to 0 after the last point: 0, 1, 2, 0, 1, 2 …
+            nextSpawnPointIndex = (nextSpawnPointIndex + 1) % spawnPoints.Length;
+
+            if (candidate != null)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    // Draws the spawn points and their order in the Scene view when the horde is selected.
+    private void OnDrawGizmosSelected()
+    {
+        if (spawnPoints == null)
+        {
+            return;
+        }
+
+        Gizmos.color = new Color(1f, 0.4f, 0.2f);
+        Transform previous = null;
+
+        foreach (Transform point in spawnPoints)
+        {
+            if (point == null)
+            {
+                continue;
+            }
+
+            Gizmos.DrawWireSphere(point.position, Mathf.Max(spawnScatterRadius, 0.25f));
+
+            if (previous != null)
+            {
+                Gizmos.DrawLine(previous.position, point.position);
+            }
+
+            previous = point;
+        }
     }
 
     private void ActivateAt(CrabSlot slot, Vector3 position)

@@ -7,6 +7,8 @@ using UnityEngine;
 /// Units add themselves in OnEnable and remove themselves in OnDisable,
 /// so a disabled crab disappears from the list automatically.
 /// </summary>
+/// 
+
 public enum Team
 {
     Ducks,
@@ -46,6 +48,15 @@ public static class UnitRegistry
     public static int CountActive(Team team)
     {
         return GetList(team).Count;
+    }
+
+    /// <summary>
+    /// Read-only view of a team's active units. Other scripts can loop over it but can't add or remove.
+    /// Loop with a for-loop, not foreach: foreach on an interface allocates garbage every call.
+    /// </summary>
+    public static IReadOnlyList<HordeUnit> GetUnits(Team team)
+    {
+        return GetList(team);
     }
 
     public static HordeUnit FindNearestEnemy(HordeUnit seeker)

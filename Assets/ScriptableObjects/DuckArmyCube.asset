@@ -13,5 +13,4 @@ MonoBehaviour:
   m_Name: DuckArmyCube
   m_EditorClassIdentifier: Assembly-CSharp::PlayerType
   playerName: Duck
-  damage: 1
-  prefab: {fileID: 55448575811381988, guid: f7df16b30db2c7e489ea36866a4a3920, type: 3}
+  damage: 3

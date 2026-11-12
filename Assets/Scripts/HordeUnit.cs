@@ -87,6 +87,17 @@ public class HordeUnit : MonoBehaviour
             return;
         }
 
+        if (BattleState.IsPaused)
+        {
+            Freeze();
+            return;
+        }
+
+        if (agent.isStopped)
+        {
+            agent.isStopped = false;
+        }
+
         retargetTimer -= Time.deltaTime;
 
         if (retargetTimer <= 0f)
@@ -120,6 +131,19 @@ public class HordeUnit : MonoBehaviour
             transform.position = position;
             Debug.LogWarning($"{name}: Couldn't find the NavMesh within {spawnSnapDistance} units. Is the terrain baked?", this);
         }
+    }
+
+    private void Freeze()
+    {
+        if (agent.isStopped)
+        {
+            return;
+        }
+
+        // isStopped keeps the path, so the unit carries on where it left off when the pause ends.
+        // Zeroing velocity stops it from sliding to a halt.
+        agent.isStopped = true;
+        agent.velocity = Vector3.zero;
     }
 
     private void Retarget()

@@ -157,6 +157,11 @@ public class SetupMenu : MonoBehaviour
         if (testing)
             PlannedDurationSeconds = 90f;
 
+        CombatManager combatManager = GameObject.Find("CombatManager").GetComponent<CombatManager>();
+            
+        combatManager.combatDuration = PlannedDurationSeconds;
+        combatManager.StartCombat();
+
         // Start the focus timer and listen for when it finishes.
         _timer = GetComponent<SessionTimer>();
         if (_timer != null)

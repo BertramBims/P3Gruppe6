@@ -43,6 +43,12 @@ public class UnitAttacker : MonoBehaviour
 
     private void Update()
     {
+        // Paused: no attacks, and the cooldown is frozen too.
+        if (BattleState.IsPaused)
+        {
+            return;
+        }
+
         if (attackTimer > 0f)
         {
             attackTimer -= Time.deltaTime;
