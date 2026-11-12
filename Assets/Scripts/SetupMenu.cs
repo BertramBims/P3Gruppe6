@@ -1,4 +1,4 @@
-﻿
+﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -14,20 +14,35 @@ public class SetupMenu : MonoBehaviour
     [SerializeField] private GameObject[] _objectsToDisable;
 
     [Header("Mission Setup")]
-    [SerializeField] private TMP_Dropdown _starDropdown;
-    [SerializeField] private TMP_Text _starLabel;
+    [SerializeField] private TMP_Dropdown _timerDropdown;
     [SerializeField] private TMP_Text _durationText;
+    [SerializeField] private TMP_Text _breakText;
+
+    // Focus time comes in blocks of 12 minutes.
+    // Every block adds 3 minutes of break (12 -> 3, 24 -> 6, 36 -> 9 ...).
+    private const int MinutesPerBlock = 12;
+    private const int BreakMinutesPerBlock = 3;
 
     // Mission information accessible to other scripts.
-    public static int SelectedStars = 1;
-    public static float PlannedDurationSeconds = 1200f;
+    public static int SelectedMinutes = MinutesPerBlock;
+    public static int BreakMinutes = BreakMinutesPerBlock;
+    public static float PlannedDurationSeconds = MinutesPerBlock * 60f;
+    public static float BreakDurationSeconds = BreakMinutesPerBlock * 60f;
+
+    // Break state, so other scripts can pause their focus checks.
+    public static bool IsOnBreak;
+    public static event Action OnBreakStarted;
+    public static event Action OnBreakEnded;
 
     public bool testing;
     public Image buttonImage;
 
     private readonly List<Toggle> _toggles = new List<Toggle>();
 
-    private int _selectedStars = 1;
+    private int _selectedMinutes = MinutesPerBlock;
+    private int _breakMinutes = BreakMinutesPerBlock;
+
+    private SessionTimer _timer;
 
     private void Start()
     {
@@ -74,12 +89,18 @@ public class SetupMenu : MonoBehaviour
             );
         }
 
-        // Connect the star buttons.
-        if (_starDropdown != null)
+        // Fill the dropdown: 12, 24, 36, ... minutes.
+        if (_timerDropdown != null)
         {
-            _starDropdown.onValueChanged.AddListener(
-                delegate { SelectStars(_starDropdown); }
-            );
+            _timerDropdown.ClearOptions();
+
+            List<string> options = new List<string>();
+            for (int i = 1; i <= 8; i++) // up to 96 minutes; change as needed
+                options.Add((i * MinutesPerBlock) + " min");
+
+            _timerDropdown.AddOptions(options);
+            _timerDropdown.onValueChanged.AddListener(OnTimeChanged);
+            OnTimeChanged(_timerDropdown.value); // show the initial value
         }
 
         // Connect the Confirm button.
@@ -89,24 +110,19 @@ public class SetupMenu : MonoBehaviour
             Debug.LogError("Confirm Button is not assigned!");
     }
 
-    private void SelectStars(TMP_Dropdown change)
+    // Called when the dropdown changes (receives the selected index).
+    private void OnTimeChanged(int dropdownIndex)
     {
-        _selectedStars = Mathf.Clamp(change.value + 1, 1, 5);
+        int blocks = dropdownIndex + 1;
 
-        int minutes = _selectedStars * 20;
-
-        if (_starLabel != null)
-        {
-            _starLabel.text =
-                new string('★', _selectedStars) +
-                " - " + _selectedStars + " Star Mission";
-        }
+        _selectedMinutes = blocks * MinutesPerBlock;
+        _breakMinutes = blocks * BreakMinutesPerBlock;
 
         if (_durationText != null)
-        {
-            _durationText.text =
-                "Focus time: " + minutes + " minutes";
-        }
+            _durationText.text = "Focus time: " + _selectedMinutes + " minutes";
+
+        if (_breakText != null)
+            _breakText.text = "Break: " + _breakMinutes + " minutes";
     }
 
     private void OnConfirm()
@@ -132,31 +148,62 @@ public class SetupMenu : MonoBehaviour
         if (_diagnostics != null)
             _diagnostics.SetVerifiedApps(verified);
 
+        // Save the selected duration and break.
+        SelectedMinutes = _selectedMinutes;
+        BreakMinutes = _breakMinutes;
+        PlannedDurationSeconds = SelectedMinutes * 60f;
+        BreakDurationSeconds = BreakMinutes * 60f;
 
-
-        // Save the selected duration.
-        SelectedStars = _selectedStars;
-        PlannedDurationSeconds = SelectedStars * 20f * 60f;
-
-        if (testing == true)
+        if (testing)
             PlannedDurationSeconds = 90f;
 
-        GetComponent<SessionTimer>().StartTimer(PlannedDurationSeconds);
+        // Start the focus timer and listen for when it finishes.
+        _timer = GetComponent<SessionTimer>();
+        if (_timer != null)
+        {
+            IsOnBreak = false;
+            _timer.OnTimerComplete -= HandleTimerComplete; // avoid double subscribing
+            _timer.OnTimerComplete += HandleTimerComplete;
+            _timer.StartTimer(PlannedDurationSeconds);
+        }
+        else
+        {
+            Debug.LogError("No SessionTimer on this GameObject!");
+        }
 
         Debug.Log("Selected apps: " + verified.Count);
-        Debug.Log("Selected stars: " + SelectedStars);
         Debug.Log(
             "Planned duration: " +
             PlannedDurationSeconds / 60f + " minutes"
         );
+        Debug.Log("Break: " + BreakMinutes + " minutes");
 
         // Resume gameplay and close the menu.
         Time.timeScale = 1f;
-        //gameObject.SetActive(false);
 
         for (int i = 0; i < _objectsToDisable.Length; i++)
         {
-            _objectsToDisable[i].SetActive(false);
+            if (_objectsToDisable[i] != null)
+                _objectsToDisable[i].SetActive(false);
+        }
+    }
+
+    private void HandleTimerComplete()
+    {
+        if (!IsOnBreak)
+        {
+            // Focus finished -> break starts.
+            IsOnBreak = true;
+            OnBreakStarted?.Invoke();
+            _timer.StartTimer(BreakDurationSeconds);
+        }
+        else
+        {
+            // Break finished -> next focus session starts.
+            // Delete the StartTimer line below if you only want one focus + one break.
+            IsOnBreak = false;
+            OnBreakEnded?.Invoke();
+            _timer.StartTimer(PlannedDurationSeconds);
         }
     }
 
@@ -164,18 +211,17 @@ public class SetupMenu : MonoBehaviour
     {
         if (_confirmButton != null)
             _confirmButton.onClick.RemoveListener(OnConfirm);
+
+        if (_timerDropdown != null)
+            _timerDropdown.onValueChanged.RemoveListener(OnTimeChanged);
+
+        if (_timer != null)
+            _timer.OnTimerComplete -= HandleTimerComplete;
     }
 
     public void testToggle()
     {
-        if (!testing)
-        {
-            testing = true;
-            buttonImage.color = Color.green;
-        } else
-        {
-            testing = false;
-            buttonImage.color = Color.red;
-        }
+        testing = !testing;
+        buttonImage.color = testing ? Color.green : Color.red;
     }
 }

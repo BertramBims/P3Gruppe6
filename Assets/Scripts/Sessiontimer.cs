@@ -16,13 +16,11 @@ public class SessionTimer : MonoBehaviour
 
     public GameObject pausePanel;
 
-    private void Start()
-    {
-        
-    }
-
     public void StartTimer(float seconds)
     {
+        // Make sure an old countdown can never run next to the new one.
+        StopAllCoroutines();
+
         remainingSeconds = seconds;
         isRunning = true;
         StartCoroutine(Tick());
@@ -56,10 +54,11 @@ public class SessionTimer : MonoBehaviour
     public void PauseGame(InputAction.CallbackContext ctx)
     {
         if (!isRunning) return;
+        if (pausePanel == null) return;
 
         if (ctx.performed)
         {
-            if (pausePanel.activeInHierarchy == true)
+            if (pausePanel.activeInHierarchy)
             {
                 Time.timeScale = 1.0f;
                 pausePanel.SetActive(false);
