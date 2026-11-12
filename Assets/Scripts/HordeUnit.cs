@@ -1,0 +1,205 @@
+using UnityEngine;
+using UnityEngine.AI;
+
+/// <summary>
+/// Moves one duck or crab toward the nearest active opponent using a NavMeshAgent.
+/// Put this on the ROOT of the Player / CrabCapsule prefab.
+/// The root only turns left/right (yaw). Slope tilting is done on the model child
+/// by TerrainAligner, so the agent's own rotation never gets messed up.
+/// </summary>
+[RequireComponent(typeof(NavMeshAgent))]
+public class HordeUnit : MonoBehaviour
+{
+    [Header("Team")]
+    [SerializeField] private Team team;
+
+    [Header("Targeting")]
+    [Tooltip("Seconds between nearest-enemy searches. Lower = more responsive, higher = cheaper.")]
+    [SerializeField, Min(0.05f)] private float retargetInterval = 0.25f;
+
+    [Header("Movement")]
+    [Tooltip("Distance at which the unit stops walking and counts as 'in combat'.")]
+    [SerializeField, Min(0f)] private float attackRange = 1.2f;
+
+    [Tooltip("How fast the unit turns, in degrees per second.")]
+    [SerializeField, Min(0f)] private float turnSpeed = 540f;
+
+    [Tooltip("Below this speed the unit faces its target instead of its movement direction.")]
+    [SerializeField, Min(0f)] private float facingSpeedThreshold = 0.1f;
+
+    [Tooltip("How far to search for the NavMesh when the unit spawns or is placed.")]
+    [SerializeField, Min(0.1f)] private float spawnSnapDistance = 3f;
+
+    [Header("Crowding")]
+    [Tooltip("Random avoidance priority range. Mixed priorities stop units from shoving each other in a stalemate.")]
+    [SerializeField] private Vector2Int avoidancePriorityRange = new Vector2Int(40, 60);
+
+    private NavMeshAgent agent;
+    private HordeUnit target;
+    private float retargetTimer;
+
+    // Fully qualified because "using System;" would make Random ambiguous.
+    public event System.Action<HordeUnit> TargetChanged;
+
+    public Team Team => team;
+    public HordeUnit Target => target;
+    public bool HasTarget => IsTargetValid();
+    public bool IsInRange => IsTargetValid() && IsWithinAttackRange();
+    public float CurrentSpeed => agent != null ? agent.velocity.magnitude : 0f;
+
+    private void Awake()
+    {
+        agent = GetComponent<NavMeshAgent>();
+
+        // We rotate the unit ourselves (yaw only) so it never tips over.
+        agent.updateRotation = false;
+        agent.stoppingDistance = attackRange;
+        agent.avoidancePriority = Random.Range(avoidancePriorityRange.x, avoidancePriorityRange.y + 1);
+    }
+
+    private void OnEnable()
+    {
+        UnitRegistry.Register(this);
+
+        // Target is null after OnDisable, so a freshly (re-)enabled unit
+        // picks the nearest enemy on its very first Update.
+        // This random timer only staggers the regular re-checks after that.
+        retargetTimer = Random.Range(0f, retargetInterval);
+    }
+
+    private void OnDisable()
+    {
+        UnitRegistry.Unregister(this);
+        SetTarget(null);
+    }
+
+    private void Start()
+    {
+        // The horde moves each unit to its grid slot AFTER Instantiate, so the agent
+        // was created at the horde's origin. Warp puts it onto the NavMesh at its real spot.
+        PlaceAt(transform.position);
+    }
+
+    private void Update()
+    {
+        if (!agent.isOnNavMesh)
+        {
+            return;
+        }
+
+        retargetTimer -= Time.deltaTime;
+
+        if (retargetTimer <= 0f)
+        {
+            // Regular check: maybe a closer enemy has shown up.
+            retargetTimer = retargetInterval;
+            Retarget();
+        }
+        else if (!IsTargetValid())
+        {
+            // Target was just disabled (or we never had one): find a new one right now,
+            // but leave the timer alone so the units stay out of sync with each other.
+            Retarget();
+        }
+
+        RotateTowardsFacing();
+    }
+
+    /// <summary>
+    /// Teleports the unit onto the NavMesh near a position. Call it AFTER the object is active,
+    /// because Warp only works on an enabled agent.
+    /// </summary>
+    public void PlaceAt(Vector3 position)
+    {
+        if (NavMesh.SamplePosition(position, out NavMeshHit hit, spawnSnapDistance, NavMesh.AllAreas))
+        {
+            agent.Warp(hit.position);
+        }
+        else
+        {
+            transform.position = position;
+            Debug.LogWarning($"{name}: Couldn't find the NavMesh within {spawnSnapDistance} units. Is the terrain baked?", this);
+        }
+    }
+
+    private void Retarget()
+    {
+        SetTarget(UnitRegistry.FindNearestEnemy(this));
+
+        if (target == null)
+        {
+            // Nobody left to fight.
+            if (agent.hasPath)
+            {
+                agent.ResetPath();
+            }
+
+            return;
+        }
+
+        // Only refreshed on retarget, not every frame: path requests aren't free,
+        // and a target that has moved a quarter of a second's worth is still close enough.
+        agent.SetDestination(target.transform.position);
+    }
+
+    private void SetTarget(HordeUnit newTarget)
+    {
+        if (newTarget == target)
+        {
+            return;
+        }
+
+        target = newTarget;
+        OnTargetChanged();
+    }
+
+    private void OnTargetChanged()
+    {
+        TargetChanged?.Invoke(target);
+    }
+
+    private void RotateTowardsFacing()
+    {
+        Vector3 lookDirection;
+
+        if (agent.velocity.sqrMagnitude > facingSpeedThreshold * facingSpeedThreshold)
+        {
+            lookDirection = agent.velocity;
+        }
+        else if (IsTargetValid())
+        {
+            lookDirection = target.transform.position - transform.position;
+        }
+        else
+        {
+            return;
+        }
+
+        // Flatten to the ground plane: the root only ever turns around the Y axis.
+        lookDirection.y = 0f;
+
+        if (lookDirection.sqrMagnitude < 0.0001f)
+        {
+            return;
+        }
+
+        Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, turnSpeed * Time.deltaTime);
+    }
+
+    private bool IsTargetValid()
+    {
+        // Unity's == null check also catches destroyed objects.
+        return target != null && target.isActiveAndEnabled;
+    }
+
+    private bool IsWithinAttackRange()
+    {
+        Vector3 offset = target.transform.position - transform.position;
+        offset.y = 0f;
+
+        // Small buffer, because avoidance often parks agents just outside stoppingDistance.
+        float range = attackRange + agent.radius;
+        return offset.sqrMagnitude <= range * range;
+    }
+}

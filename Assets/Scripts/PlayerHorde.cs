@@ -19,6 +19,9 @@ public class PlayerHorde : MonoBehaviour
     {
         BuildHorde();
         SpawnHero();
+
+        // After SpawnHero, because the hero's multiplier affects every duck's damage.
+        ConfigureAttackers();
     }
 
     private void BuildHorde()
@@ -95,6 +98,28 @@ public class PlayerHorde : MonoBehaviour
         heroObject.transform.localRotation = Quaternion.identity;
     }
 
+    /// <summary>
+    /// Gives every duck its own per-hit damage: its PlayerType damage times the hero multiplier.
+    /// Call this again if the hero or the duck types change mid-battle.
+    /// </summary>
+    public void ConfigureAttackers()
+    {
+        float multiplier = GetHeroMultiplier();
+
+        foreach (Player player in players)
+        {
+            if (player == null || player.playerType == null)
+            {
+                continue;
+            }
+
+            if (player.TryGetComponent(out UnitAttacker attacker))
+            {
+                attacker.SetDamage(Mathf.RoundToInt(player.playerType.damage * multiplier));
+            }
+        }
+    }
+
     public int TotalDamage()
     {
         int damage = 0;
@@ -107,11 +132,11 @@ public class PlayerHorde : MonoBehaviour
             }
         }
 
-        if (hero != null && hero.heroType != null)
-        {
-            damage = Mathf.RoundToInt(damage * hero.heroType.damageMultiplier);
-        }
+        return Mathf.RoundToInt(damage * GetHeroMultiplier());
+    }
 
-        return damage;
+    private float GetHeroMultiplier()
+    {
+        return hero != null && hero.heroType != null ? hero.heroType.damageMultiplier : 1f;
     }
 }
