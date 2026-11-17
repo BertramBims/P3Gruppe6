@@ -18,6 +18,12 @@ public class SetupMenu : MonoBehaviour
     [SerializeField] private TMP_Text _durationText;
     [SerializeField] private TMP_Text _breakText;
 
+    [Header("Cycles")]
+    [Tooltip("Whole-number slider: how many focus + break cycles to do.")]
+    [SerializeField] private Slider _cycleSlider;
+    [SerializeField] private TMP_Text _cycleText;
+    [SerializeField] private int _maxCycles = 8;
+
     // Focus time comes in blocks of 12 minutes.
     // Every block adds 3 minutes of break (12 -> 3, 24 -> 6, 36 -> 9 ...).
     private const int MinutesPerBlock = 12;
@@ -29,10 +35,17 @@ public class SetupMenu : MonoBehaviour
     public static float PlannedDurationSeconds = MinutesPerBlock * 60f;
     public static float BreakDurationSeconds = BreakMinutesPerBlock * 60f;
 
+    // Cycle information. One cycle = one focus block (+ a break before the next one).
+    public static int TotalCycles = 1;
+    public static int CurrentCycle = 1;
+
     // Break state, so other scripts can pause their focus checks.
     public static bool IsOnBreak;
     public static event Action OnBreakStarted;
     public static event Action OnBreakEnded;
+
+    // Fired once, after the LAST focus block of the session ends (no break follows).
+    public event Action OnSessionComplete;
 
     public bool testing;
     public Image buttonImage;
@@ -41,6 +54,9 @@ public class SetupMenu : MonoBehaviour
 
     private int _selectedMinutes = MinutesPerBlock;
     private int _breakMinutes = BreakMinutesPerBlock;
+    private int _cycles = 1;
+
+    private CombatManager _combatManager;
 
     private SessionTimer _timer;
 
@@ -103,6 +119,17 @@ public class SetupMenu : MonoBehaviour
             OnTimeChanged(_timerDropdown.value); // show the initial value
         }
 
+        // Cycle slider: 1 .. _maxCycles, whole numbers.
+        if (_cycleSlider != null)
+        {
+            _cycleSlider.wholeNumbers = true;
+            _cycleSlider.minValue = 1;
+            _cycleSlider.maxValue = _maxCycles;
+            _cycleSlider.value = 1;
+            _cycleSlider.onValueChanged.AddListener(OnCyclesChanged);
+            OnCyclesChanged(_cycleSlider.value);
+        }
+
         // Connect the Confirm button.
         if (_confirmButton != null)
             _confirmButton.onClick.AddListener(OnConfirm);
@@ -123,6 +150,23 @@ public class SetupMenu : MonoBehaviour
 
         if (_breakText != null)
             _breakText.text = "Break: " + _breakMinutes + " minutes";
+
+        UpdateCycleText();
+    }
+
+    private void OnCyclesChanged(float value)
+    {
+        _cycles = Mathf.RoundToInt(value);
+        UpdateCycleText();
+    }
+
+    private void UpdateCycleText()
+    {
+        if (_cycleText == null) return;
+
+        // Breaks only sit BETWEEN cycles, so there is one fewer than cycles.
+        int total = _cycles * _selectedMinutes + (_cycles - 1) * _breakMinutes;
+        _cycleText.text = "Cycles: " + _cycles + "  (total " + total + " min)";
     }
 
     private void OnConfirm()
@@ -157,10 +201,11 @@ public class SetupMenu : MonoBehaviour
         if (testing)
             PlannedDurationSeconds = 90f;
 
-        CombatManager combatManager = GameObject.Find("CombatManager").GetComponent<CombatManager>();
-            
-        combatManager.combatDuration = PlannedDurationSeconds;
-        combatManager.StartCombat();
+        TotalCycles = _cycles;
+        CurrentCycle = 1;
+
+        _combatManager = GameObject.Find("CombatManager").GetComponent<CombatManager>();
+        StartFocusBlock();
 
         // Start the focus timer and listen for when it finishes.
         _timer = GetComponent<SessionTimer>();
@@ -193,23 +238,55 @@ public class SetupMenu : MonoBehaviour
         }
     }
 
+    private void StartFocusBlock()
+    {
+        if (_combatManager == null) return;
+
+        _combatManager.combatDuration = PlannedDurationSeconds;
+        _combatManager.StartCombat();
+    }
+
     private void HandleTimerComplete()
     {
         if (!IsOnBreak)
         {
-            // Focus finished -> break starts.
-            IsOnBreak = true;
-            OnBreakStarted?.Invoke();
-            _timer.StartTimer(BreakDurationSeconds);
+            // A focus block just finished.
+            if (CurrentCycle >= TotalCycles)
+            {
+                // That was the last cycle: the session is over, no break.
+                OnSessionComplete?.Invoke();
+                return;
+            }
+
+            StartBreak();
         }
         else
         {
-            // Break finished -> next focus session starts.
-            // Delete the StartTimer line below if you only want one focus + one break.
+            // Break finished -> next focus block starts.
             IsOnBreak = false;
+            CurrentCycle++;
             OnBreakEnded?.Invoke();
+            StartFocusBlock();
             _timer.StartTimer(PlannedDurationSeconds);
         }
+    }
+
+    private void StartBreak()
+    {
+        IsOnBreak = true;
+        if (_combatManager != null) _combatManager.PauseForBreak();
+        OnBreakStarted?.Invoke();
+        _timer.StartTimer(BreakDurationSeconds);
+    }
+
+    /// <summary>
+    /// Called from the session-done menu: adds one more cycle.
+    /// A break comes first, then the new focus block.
+    /// </summary>
+    public void ExtendSession()
+    {
+        TotalCycles++;
+        StartBreak();
     }
 
     private void OnDestroy()
@@ -219,6 +296,9 @@ public class SetupMenu : MonoBehaviour
 
         if (_timerDropdown != null)
             _timerDropdown.onValueChanged.RemoveListener(OnTimeChanged);
+
+        if (_cycleSlider != null)
+            _cycleSlider.onValueChanged.RemoveListener(OnCyclesChanged);
 
         if (_timer != null)
             _timer.OnTimerComplete -= HandleTimerComplete;

@@ -109,6 +109,15 @@ public class CombatManager : MonoBehaviour
         BattleState.SetPaused(false);
     }
 
+    /// <summary>Stops the battle during a break without counting it as finished.</summary>
+    public void PauseForBreak()
+    {
+        isRunning = false;
+        isDistracted = false;
+        StopAllCoroutines();
+        BattleState.SetPaused(true);
+    }
+
     private void UpdateFocus()
     {
         if (procrastinationMonitor == null)

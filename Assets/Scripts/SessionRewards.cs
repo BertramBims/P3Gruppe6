@@ -20,12 +20,16 @@ public class SessionRewards : MonoBehaviour
 
     public GameObject _sessionFinishedMenu;
 
+    private SetupMenu _setupMenu;
+
     [Header("Reward pacing")]
     public float delayBetweenGrants = 0.1f;
 
     private void Start()
     {
-        GetComponent<SessionTimer>().OnTimerComplete += OnSessionFinished;
+        // Only the end of the LAST cycle counts as "session finished".
+        _setupMenu = GetComponent<SetupMenu>();
+        _setupMenu.OnSessionComplete += OnSessionFinished;
     }
 
     public void AddXP(int amount)
@@ -52,6 +56,13 @@ public class SessionRewards : MonoBehaviour
 
         pendingGrants.Clear();
         SaveSystem.Save(DuckArmyManager.Instance);
+    }
+
+    // Hooked to the "Another cycle" button in the done menu.
+    public void StartAnotherCycle()
+    {
+        _sessionFinishedMenu.SetActive(false);
+        _setupMenu.ExtendSession();
     }
 
     public void BackToMainMenu()
