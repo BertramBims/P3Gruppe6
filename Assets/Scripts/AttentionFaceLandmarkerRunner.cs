@@ -39,15 +39,115 @@ public class AttentionFaceLandmarkerRunner : FaceLandmarkerRunner
         float noseDrop = nose.y - faceCenterY;   // >0 = looking down
         float noseOffset = nose.x - faceCenterX; // |large| = turned sideways
         float faceWidth = Mathf.Abs(leftCheek.x - rightCheek.x);
+        float faceHeight = Mathf.Abs(chin.y - forehead.y);
+
+        // Scale-free versions: relative to the face's own size, so sitting
+        // closer to or further from the webcam doesn't change them.
+        float rawDrop = faceHeight > 0.001f ? noseDrop / faceHeight : 0f;
+        float rawTurn = faceWidth > 0.001f ? noseOffset / faceWidth : 0f;
+
+        float lookingDown, headTurn;
+        if (IsCalibrated)
+        {
+            // Relative to this person's own "looking straight ahead" pose.
+            lookingDown = Mathf.Clamp01((rawDrop - BaselineDrop) / _downRange);
+            headTurn = Mathf.Clamp01(Mathf.Abs(rawTurn - BaselineTurn) / _turnRange);
+        }
+        else
+        {
+            // Uncalibrated fallback: the original hardcoded values.
+            lookingDown = Mathf.Clamp01((noseDrop + 0.1f) / 0.25f);
+            headTurn = Mathf.Clamp01(Mathf.Abs(noseOffset) / 0.15f);
+        }
+
+        if (_capturing)
+        {
+            lock (_sampleLock)
+            {
+                _dropSamples.Add(rawDrop);
+                _turnSamples.Add(rawTurn);
+            }
+        }
 
         return new AttentionReading
         {
             FacePresent = true,
-            LookingDown = Mathf.Clamp01((noseDrop + 0.1f) / 0.25f),
-            HeadTurn = Mathf.Clamp01(Mathf.Abs(noseOffset) / 0.15f),
+            LookingDown = lookingDown,
+            HeadTurn = headTurn,
             FaceSize = faceWidth,
             NoseY = nose.y
         };
+    }
+
+    // ---------------- Calibration ----------------
+
+    [Header("Calibration")]
+    [Tooltip("How far (in face-heights) the nose can drop below the calibrated pose before LookingDown reaches 1.")]
+    [SerializeField] private float _downRange = 0.28f;
+    [Tooltip("How far (in face-widths) the nose can move sideways from the calibrated pose before HeadTurn reaches 1.")]
+    [SerializeField] private float _turnRange = 0.4f;
+    [SerializeField] private int _minSamples = 40;
+    [Tooltip("Max spread of the captured values; above this the person moved too much.")]
+    [SerializeField] private float _maxSpread = 0.06f;
+
+    public bool IsCalibrated { get; private set; }
+    public float BaselineDrop { get; private set; }
+    public float BaselineTurn { get; private set; }
+
+    private volatile bool _capturing;
+    private readonly object _sampleLock = new object();
+    private readonly System.Collections.Generic.List<float> _dropSamples = new System.Collections.Generic.List<float>();
+    private readonly System.Collections.Generic.List<float> _turnSamples = new System.Collections.Generic.List<float>();
+
+    public void BeginCalibrationCapture()
+    {
+        lock (_sampleLock)
+        {
+            _dropSamples.Clear();
+            _turnSamples.Clear();
+        }
+        _capturing = true;
+    }
+
+    /// <summary>Stops capturing and, if the data is good, stores the new baseline.</summary>
+    public bool EndCalibrationCapture()
+    {
+        _capturing = false;
+
+        float[] drops, turns;
+        lock (_sampleLock)
+        {
+            drops = _dropSamples.ToArray();
+            turns = _turnSamples.ToArray();
+        }
+
+        if (drops.Length < _minSamples)
+            return false;
+
+        if (Spread(drops) > _maxSpread || Spread(turns) > _maxSpread)
+            return false;
+
+        BaselineDrop = Median(drops);
+        BaselineTurn = Median(turns);
+        IsCalibrated = true;
+
+        Debug.Log($"Face calibrated: drop {BaselineDrop:F3}, turn {BaselineTurn:F3} ({drops.Length} samples)");
+        return true;
+    }
+
+    // Distance between the 10th and 90th percentile: ignores a blink or two.
+    private static float Spread(float[] values)
+    {
+        float[] sorted = (float[])values.Clone();
+        System.Array.Sort(sorted);
+        return sorted[(int)(sorted.Length * 0.9f)] - sorted[(int)(sorted.Length * 0.1f)];
+    }
+
+    private static float Median(float[] values)
+    {
+        float[] sorted = (float[])values.Clone();
+        System.Array.Sort(sorted);
+        return sorted[sorted.Length / 2];
     }
 }
 

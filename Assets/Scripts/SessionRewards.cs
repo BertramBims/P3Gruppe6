@@ -22,6 +22,10 @@ public class SessionRewards : MonoBehaviour
 
     private SetupMenu _setupMenu;
 
+    [Header("Timeline overview")]
+    [SerializeField] private SessionTimeline _timeline;
+    [SerializeField] private TimelineView _timelineView;
+
     [Header("Reward pacing")]
     public float delayBetweenGrants = 0.1f;
 
@@ -42,6 +46,13 @@ public class SessionRewards : MonoBehaviour
     {
         AudioManager.Instance.PlaySfxClip(_sessionEndSFX);
         _sessionFinishedMenu.SetActive(true);
+
+        if (_timeline != null)
+        {
+            _timeline.Stop();
+            if (_timelineView != null) _timelineView.Show(_timeline);
+        }
+
         StartCoroutine(GrantAllRewards());
         Debug.Log("Session finished!");
     }
@@ -62,6 +73,7 @@ public class SessionRewards : MonoBehaviour
     public void StartAnotherCycle()
     {
         _sessionFinishedMenu.SetActive(false);
+        if (_timeline != null) _timeline.Resume();
         _setupMenu.ExtendSession();
     }
 

@@ -10,17 +10,26 @@ public class AttentionReminder : MonoBehaviour
     public AudioClip quackSound;
 
     [Header("Detection Settings")]
-    [Range(0f, 1f)]
-    public float lookingDownThreshold = 0.75f;
+    [Tooltip("The reminder fires from the same decision that pauses the ducks (CombatManager), " +
+             "so it follows the calibrated thresholds and also catches unapproved apps.")]
+    public CombatManager combatManager;
+    public ProcrastinationMonitor monitor;
 
-    [Range(0f, 1f)]
-    public float headTurnThreshold = 0.75f;
+    [Header("Messages")]
+    [TextArea] public string lookingAwayMessage = "Quack! You are distracted. Time to refocus!";
+    [Tooltip("{0} is replaced with the name of the app.")]
+    [TextArea] public string wrongAppMessage = "Quack! {0} isn't on your approved list. Back to work!";
+
+    // How long an unapproved app must be in front before the notification fires.
+    // Diagnostics already waits its own grace period, so this can be small.
+    public float secondsBeforeAppReminder = 0f;
 
     public float secondsBeforeReminder = 8f;
     public float secondsToRegainFocus = 2f;
     public float reminderDuration = 5f;
 
     private float awayTimer;
+    private float appTimer;
     private float focusedTimer;
     private float reminderTimer;
     private bool reminderShown;
@@ -34,41 +43,50 @@ public class AttentionReminder : MonoBehaviour
 
     private void Update()
     {
-        if (faceRunner == null || reminderText == null)
+        if (combatManager == null || reminderText == null)
             return;
 
-        AttentionReading reading = faceRunner.Reading;
-
-        if (reading == null)
+        // Nothing to remind about outside a running focus block (setup, calibration, breaks, done menu).
+        if (!combatManager.IsRunning)
         {
             awayTimer = 0f;
+            appTimer = 0f;
             focusedTimer = 0f;
+            if (reminderShown) HideReminder();
             return;
         }
 
-        bool lookingAway =
-            reading.LookingDown >= lookingDownThreshold ||
-            reading.HeadTurn >= headTurnThreshold;
+        // Same decision that makes the ducks stop fighting: it uses the calibrated face
+        // reading plus the approved-apps check.
+        bool distracted = combatManager.IsDistracted;
+        bool wrongApp = monitor != null && monitor.AppScore > 0f;
 
-        if (!reading.FacePresent)
-            lookingAway = true;
-
-        if (lookingAway)
+        if (wrongApp)
         {
-            awayTimer += Time.deltaTime;
-            focusedTimer = 0f;
+            appTimer += Time.deltaTime;
+            awayTimer = 0f;
         }
         else
         {
-            awayTimer = 0f;
-            focusedTimer += Time.deltaTime;
+            appTimer = 0f;
+            awayTimer = distracted ? awayTimer + Time.deltaTime : 0f;
         }
 
-        // Show the reminder after looking away long enough.
-        if (!reminderShown &&
-            awayTimer >= secondsBeforeReminder)
+        if (distracted || wrongApp)
+            focusedTimer = 0f;
+        else
+            focusedTimer += Time.deltaTime;
+
+        // Show the reminder once the (app or face) distraction has lasted long enough.
+        bool due = (wrongApp && appTimer >= secondsBeforeAppReminder) ||
+                   (!wrongApp && distracted && awayTimer >= secondsBeforeReminder);
+
+        if (due)
         {
-            ShowReminder();
+            if (!reminderShown)
+                ShowReminder(wrongApp);
+            else
+                reminderText.text = BuildMessage(wrongApp); // reason changed while showing
         }
 
         // Hide the reminder when its timer expires
@@ -85,7 +103,20 @@ public class AttentionReminder : MonoBehaviour
         }
     }
 
-    public void ShowReminder()
+    private string BuildMessage(bool wrongApp)
+    {
+        if (!wrongApp)
+            return lookingAwayMessage;
+
+        string app = monitor != null && monitor.SystemDiagnostics != null
+            ? monitor.SystemDiagnostics.GetForegroundProcessName()
+            : "";
+
+        if (string.IsNullOrEmpty(app)) app = "This app";
+        return string.Format(wrongAppMessage, app);
+    }
+
+    public void ShowReminder(bool wrongApp = false)
     {
         // Prevent duplicate sounds while the reminder is visible.
         if (reminderShown)
@@ -96,6 +127,7 @@ public class AttentionReminder : MonoBehaviour
 
         if (reminderText != null)
         {
+            reminderText.text = BuildMessage(wrongApp);
             reminderText.gameObject.SetActive(true);
         }
 

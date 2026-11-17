@@ -18,6 +18,14 @@ public class SetupMenu : MonoBehaviour
     [SerializeField] private TMP_Text _durationText;
     [SerializeField] private TMP_Text _breakText;
 
+    [Header("Calibration")]
+    [Tooltip("Optional. If assigned, the face is calibrated after Confirm and before the session starts.")]
+    [SerializeField] private AttentionCalibrator _calibrator;
+
+    [Header("Timeline")]
+    [Tooltip("Records focused/distracted/break time for the session-done overview.")]
+    [SerializeField] private SessionTimeline _timeline;
+
     [Header("Cycles")]
     [Tooltip("Whole-number slider: how many focus + break cycles to do.")]
     [SerializeField] private Slider _cycleSlider;
@@ -204,23 +212,6 @@ public class SetupMenu : MonoBehaviour
         TotalCycles = _cycles;
         CurrentCycle = 1;
 
-        _combatManager = GameObject.Find("CombatManager").GetComponent<CombatManager>();
-        StartFocusBlock();
-
-        // Start the focus timer and listen for when it finishes.
-        _timer = GetComponent<SessionTimer>();
-        if (_timer != null)
-        {
-            IsOnBreak = false;
-            _timer.OnTimerComplete -= HandleTimerComplete; // avoid double subscribing
-            _timer.OnTimerComplete += HandleTimerComplete;
-            _timer.StartTimer(PlannedDurationSeconds);
-        }
-        else
-        {
-            Debug.LogError("No SessionTimer on this GameObject!");
-        }
-
         Debug.Log("Selected apps: " + verified.Count);
         Debug.Log(
             "Planned duration: " +
@@ -235,6 +226,35 @@ public class SetupMenu : MonoBehaviour
         {
             if (_objectsToDisable[i] != null)
                 _objectsToDisable[i].SetActive(false);
+        }
+
+        // Calibrate the face tracking first; the battle and timer start once it is done.
+        if (_calibrator != null)
+            _calibrator.Run(BeginSession);
+        else
+            BeginSession();
+    }
+
+    private void BeginSession()
+    {
+        _combatManager = GameObject.Find("CombatManager").GetComponent<CombatManager>();
+        StartFocusBlock();
+
+        if (_timeline != null)
+            _timeline.Begin();
+
+        // Start the focus timer and listen for when it finishes.
+        _timer = GetComponent<SessionTimer>();
+        if (_timer != null)
+        {
+            IsOnBreak = false;
+            _timer.OnTimerComplete -= HandleTimerComplete; // avoid double subscribing
+            _timer.OnTimerComplete += HandleTimerComplete;
+            _timer.StartTimer(PlannedDurationSeconds);
+        }
+        else
+        {
+            Debug.LogError("No SessionTimer on this GameObject!");
         }
     }
 
