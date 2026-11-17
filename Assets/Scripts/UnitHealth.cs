@@ -14,6 +14,7 @@ public class UnitHealth : MonoBehaviour, IDamageable
 
     public event Action<UnitHealth> Died;
     public event Action<int, int> HealthChanged; // (current, max), for health bars
+    public event Action<int> DamageTaken;        // damage actually dealt, for hit effects
 
     public int CurrentHealth => currentHealth;
     public int MaxHealth => maxHealth;
@@ -44,8 +45,10 @@ public class UnitHealth : MonoBehaviour, IDamageable
             return;
         }
 
-        currentHealth = Mathf.Max(0, currentHealth - amount);
+        int dealt = Mathf.Min(amount, currentHealth);
+        currentHealth -= dealt;
         OnHealthChanged();
+        DamageTaken?.Invoke(dealt);
 
         if (currentHealth == 0)
         {
