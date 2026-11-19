@@ -307,7 +307,8 @@ MonoBehaviour:
   _checkboxPrefab: {fileID: 1881429347996376773, guid: 0d73deaf24e495c40990ab6cf0b80b10, type: 3}
   _listParent: {fileID: 739883090}
   _confirmButton: {fileID: 436101532}
-  _objectsToDisable: []
+  _objectsToDisable:
+  - {fileID: 145178897}
   _timerDropdown: {fileID: 0}
   _durationText: {fileID: 0}
   _breakText: {fileID: 0}
@@ -2386,6 +2387,9 @@ MonoBehaviour:
   gridColumns: 6
   spacing: 6
   hordeSize: 25
+  reinforcementDelay: 1.5
+  reinforcementPoint: {fileID: 0}
+  sessionRewards: {fileID: 0}
 --- !u!4 &1593710910
 Transform:
   m_ObjectHideFlags: 0
