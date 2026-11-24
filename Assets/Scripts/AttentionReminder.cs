@@ -19,6 +19,8 @@ public class AttentionReminder : MonoBehaviour
     [TextArea] public string lookingAwayMessage = "Quack! You are distracted. Time to refocus!";
     [Tooltip("{0} is replaced with the name of the app.")]
     [TextArea] public string wrongAppMessage = "Quack! {0} isn't on your approved list. Back to work!";
+    [Tooltip("{0} is replaced with the site, e.g. YouTube.")]
+    [TextArea] public string wrongSiteMessage = "Quack! {0} isn't on your approved websites. Back to work!";
 
     // How long an unapproved app must be in front before the notification fires.
     // Diagnostics already waits its own grace period, so this can be small.
@@ -108,12 +110,17 @@ public class AttentionReminder : MonoBehaviour
         if (!wrongApp)
             return lookingAwayMessage;
 
+        // A site name ("YouTube") when it's a browser tab, otherwise the app's process name.
         string app = monitor != null && monitor.SystemDiagnostics != null
-            ? monitor.SystemDiagnostics.GetForegroundProcessName()
+            ? monitor.SystemDiagnostics.currentDistractionLabel
             : "";
 
         if (string.IsNullOrEmpty(app)) app = "This app";
-        return string.Format(wrongAppMessage, app);
+
+        bool isSite = monitor != null && monitor.SystemDiagnostics != null &&
+                      monitor.SystemDiagnostics.currentDistractionIsWebsite;
+
+        return string.Format(isSite ? wrongSiteMessage : wrongAppMessage, app);
     }
 
     public void ShowReminder(bool wrongApp = false)

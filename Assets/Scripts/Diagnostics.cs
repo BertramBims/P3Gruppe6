@@ -9,7 +9,6 @@ public class Diagnostics : MonoBehaviour
 {
     private string _lastApp = "";
     private float _appSwitchTime = 0f;
-    private bool _reportedForThisApp = false;
 
     // Verified apps system
     private HashSet<string> _verifiedApps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -28,11 +27,44 @@ public class Diagnostics : MonoBehaviour
         "obs64", "obs32", "audacity", "paint", "calculator"
     };
 
+    // Browsers: for these we also look at the active tab's title (it's the window title).
+    private static readonly HashSet<string> _browsers = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "chrome", "msedge", "firefox", "opera", "brave", "vivaldi"
+    };
+
     // The score our game reads: 0 = focused, 1 = distracted
     public float currentDistractionScore { get; private set; }
 
+    // What the player is distracted by, for notifications: a site ("YouTube") or an app ("discord").
+    // Empty while not distracted.
+    public string currentDistractionLabel { get; private set; } = "";
+
+    // True when the distraction is a browser tab rather than a whole app.
+    public bool currentDistractionIsWebsite { get; private set; }
+
     // How long before an unverified app counts as distraction (seconds)
     [SerializeField] private float _gracePeriod = 3f;
+
+    [Header("Websites (only checked when a browser is an approved app)")]
+    [Tooltip("Tab titles containing any of these count as distracted, unless the player allowed that site.")]
+    [SerializeField] private List<string> _blockedSites = new List<string>
+    {
+        "YouTube", "Netflix", "Twitch", "Reddit", "Instagram", "TikTok", "Facebook",
+        "Twitter", " / X", "Disney+", "HBO Max", "Prime Video", "Pinterest", "9GAG", "Tumblr"
+    };
+
+    [Tooltip("If on, ONLY tabs matching the player's approved sites count as focused. " +
+             "If off, the approved sites just make exceptions to the blocklist.")]
+    [SerializeField] private bool _strictBrowserMode = false;
+
+    // This game's own process ("P3Gruppe6" in a build, "Unity" in the Editor).
+    private static string _ownProcessName;
+    private static string OwnProcessName =>
+        _ownProcessName ??= Process.GetCurrentProcess().ProcessName;
+
+    // Sites the player approved in the setup menu (matched against tab titles).
+    private readonly List<string> _approvedSites = new List<string>();
 
     // Win32 API imports
     [DllImport("user32.dll")]
@@ -164,46 +196,108 @@ public class Diagnostics : MonoBehaviour
 
     private IntPtr _lastForeground = IntPtr.Zero;
 
-    // --- Example usage in Update ---
+    // --- Websites ---
+
+    /// <summary>Sites the player is allowed to use, matched (case-insensitive) against tab titles.</summary>
+    public void SetApprovedSites(IEnumerable<string> sites)
+    {
+        _approvedSites.Clear();
+        foreach (string site in sites)
+        {
+            string s = site?.Trim();
+            if (!string.IsNullOrEmpty(s))
+                _approvedSites.Add(s);
+        }
+    }
+
+    public static bool IsBrowser(string processName) => _browsers.Contains(processName);
+
+    /// <summary>
+    /// Decides whether the active browser tab is distracting. Returns a label for notifications, or "" if it's fine.
+    /// </summary>
+    private string CheckBrowserTab(string title)
+    {
+        if (string.IsNullOrEmpty(title))
+            return "";
+
+        // The player's own approved sites always win.
+        if (FindMatch(title, _approvedSites) != null)
+            return "";
+
+        if (_strictBrowserMode)
+            return TabName(title);
+
+        string blocked = FindMatch(title, _blockedSites);
+        return blocked != null ? blocked.Trim(' ', '/') : "";
+    }
+
+    private static string FindMatch(string title, List<string> keywords)
+    {
+        foreach (string keyword in keywords)
+        {
+            if (!string.IsNullOrWhiteSpace(keyword) &&
+                title.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                return keyword;
+        }
+        return null;
+    }
+
+    // "Some page - Google Chrome" -> "Some page"
+    private static string TabName(string title)
+    {
+        int cut = title.IndexOf(" - ", StringComparison.Ordinal);
+        if (cut < 0) cut = title.IndexOf(" — ", StringComparison.Ordinal); // Firefox uses an em dash
+        string name = cut > 0 ? title.Substring(0, cut) : title;
+        return name.Length > 40 ? name.Substring(0, 40) + "..." : name;
+    }
+
     void Update()
     {
         string current = GetForegroundProcessName();
 
-        // Detect a switch
-        if (current != _lastApp)
+        // What (if anything) is distracting right now: an unapproved app, or a bad tab in an approved browser.
+        string label = "";
+        bool isWebsite = false;
+        // The game itself (e.g. after clicking or dragging the mini window) never counts as a distraction.
+        if (string.Equals(current, OwnProcessName, StringComparison.OrdinalIgnoreCase))
+            current = "";
+
+        if (!string.IsNullOrEmpty(current))
         {
-            _lastApp = current;
-            _appSwitchTime = Time.time;   // reset the timer
-            _reportedForThisApp = false;   // reset here
+            if (!_verifiedApps.Contains(current))
+            {
+                label = current;
+            }
+            else if (IsBrowser(current))
+            {
+                label = CheckBrowserTab(GetForegroundWindowTitle());
+                isWebsite = label.Length > 0;
+            }
         }
 
-        // How long have we been in this app?
-        float timeInApp = Time.time - _appSwitchTime;
-
-        // Compute distraction score
-        if (string.IsNullOrEmpty(current))
+        // Switching app OR switching between a fine and a distracting tab restarts the grace period.
+        string context = current + "|" + label;
+        if (context != _lastApp)
         {
-            currentDistractionScore = 0f;
-        } else if (_verifiedApps.Contains(current))
-        {
-            currentDistractionScore = 0f;
-        } else if (timeInApp < _gracePeriod)
-        {
-            currentDistractionScore = 0f;
-        } else
-        {
-            // Unverified app, past the grace period = distracted
-            // Ramp from 0 to 1 over a few seconds so it's not a hard jump
-            float ramp = Mathf.Clamp01((timeInApp - _gracePeriod) / 3f);
-            currentDistractionScore = ramp;
+            _lastApp = context;
+            _appSwitchTime = Time.time;
         }
 
-        // Optional: log once per visit to an unverified app
-        if (!_reportedForThisApp && timeInApp > _gracePeriod && !_verifiedApps.Contains(current))
+        float timeInContext = Time.time - _appSwitchTime;
+
+        if (label.Length == 0 || timeInContext < _gracePeriod)
         {
-            string title = GetForegroundWindowTitle();
-            //UnityEngine.Debug.Log($"Unverified app: {current} | {title} | score {currentDistractionScore:F2}");
-            _reportedForThisApp = true;
+            currentDistractionScore = 0f;
+            currentDistractionLabel = "";
+            currentDistractionIsWebsite = false;
+        }
+        else
+        {
+            currentDistractionIsWebsite = isWebsite;
+            // Past the grace period = distracted.
+            // Ramp from 0 to 1 over a few seconds so it's not a hard jump.
+            currentDistractionScore = Mathf.Clamp01((timeInContext - _gracePeriod) / 3f);
+            currentDistractionLabel = label;
         }
     }
 }

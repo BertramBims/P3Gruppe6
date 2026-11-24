@@ -18,6 +18,12 @@ public class SetupMenu : MonoBehaviour
     [SerializeField] private TMP_Text _durationText;
     [SerializeField] private TMP_Text _breakText;
 
+    [Header("Websites")]
+    [Tooltip("Comma-separated sites the player allows, e.g. \"Google Docs, Moodle, ChatGPT\". " +
+             "Matched case-insensitively against the TAB TITLE (not the URL), so use words that appear in the title.")]
+    [SerializeField] private TMP_InputField _approvedSitesInput;
+    private const string ApprovedSitesPrefsKey = "ApprovedSites";
+
     [Header("Calibration")]
     [Tooltip("Optional. If assigned, the face is calibrated after Confirm and before the session starts.")]
     [SerializeField] private AttentionCalibrator _calibrator;
@@ -127,6 +133,10 @@ public class SetupMenu : MonoBehaviour
             OnTimeChanged(_timerDropdown.value); // show the initial value
         }
 
+        // Remember the websites from last time.
+        if (_approvedSitesInput != null)
+            _approvedSitesInput.text = PlayerPrefs.GetString(ApprovedSitesPrefsKey, "");
+
         // Cycle slider: 1 .. _maxCycles, whole numbers.
         if (_cycleSlider != null)
         {
@@ -199,6 +209,16 @@ public class SetupMenu : MonoBehaviour
         // Save the selected apps.
         if (_diagnostics != null)
             _diagnostics.SetVerifiedApps(verified);
+
+        // Save the approved websites (and remember them for next session).
+        if (_approvedSitesInput != null)
+        {
+            string sites = _approvedSitesInput.text;
+            PlayerPrefs.SetString(ApprovedSitesPrefsKey, sites);
+
+            if (_diagnostics != null)
+                _diagnostics.SetApprovedSites(sites.Split(','));
+        }
 
         // Save the selected duration and break.
         SelectedMinutes = _selectedMinutes;
