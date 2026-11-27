@@ -14,6 +14,9 @@ public class SessionTimer : MonoBehaviour
     private float remainingSeconds;
     private bool isRunning;
 
+    public float RemainingSeconds => remainingSeconds;
+    public bool IsRunning => isRunning;
+
     public GameObject pausePanel;
 
     public void StartTimer(float seconds)
