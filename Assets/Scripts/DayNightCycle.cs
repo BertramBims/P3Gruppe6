@@ -36,6 +36,14 @@ public class DayNightCycle : MonoBehaviour
     [Tooltip("Seconds for the old sky to fade out and the new one to fade in when the phase changes.")]
     [SerializeField, Min(0f)] private float _skyFadeSeconds = 2f;
 
+    [Header("Distance haze")]
+    [Tooltip("Colour that far-away ground and water fade into. Should match the sky just above the horizon. " +
+             "How thick the haze is: Window > Rendering > Lighting > Environment > Fog > Density.")]
+    [SerializeField] private Color _sunriseHaze = new Color(0.80f, 0.72f, 0.50f);
+    [SerializeField] private Color _dayHaze = new Color(0.64f, 0.88f, 0.97f);
+    [SerializeField] private Color _sunsetHaze = new Color(0.90f, 0.52f, 0.28f);
+    [SerializeField] private Color _nightHaze = new Color(0.07f, 0.17f, 0.38f);
+
     [Header("Sun / moon light")]
     [SerializeField] private Light _light;
     [SerializeField] private float _dayIntensity = 1.1f;
@@ -51,6 +59,8 @@ public class DayNightCycle : MonoBehaviour
     [Header("Ambient light")]
     [SerializeField] private float _dayAmbient = 1f;
     [SerializeField] private float _nightAmbient = 0.45f;
+    [Tooltip("How strongly water and shiny things mirror the sky at night. 1 = as strong as by day.")]
+    [SerializeField, Range(0f, 1f)] private float _nightReflections = 0.45f;
 
     [Tooltip("Seconds between updates. The sun moves slowly, so this doesn't need to be often.")]
     [SerializeField, Min(0.1f)] private float _updateInterval = 5f;
@@ -63,6 +73,7 @@ public class DayNightCycle : MonoBehaviour
     private Material _skyInstance;
     private Material _skySource;
     private float _skyBaseExposure = 1f;
+    private Color _hazeColor;
     private Coroutine _fade;
     private bool _hasPhase;
 
@@ -111,7 +122,7 @@ public class DayNightCycle : MonoBehaviour
         if (!_hasPhase || phase != CurrentPhase)
         {
             CurrentPhase = phase;
-            SetSkybox(SkyboxFor(phase), _hasPhase ? _skyFadeSeconds : 0f);
+            SetSkybox(SkyboxFor(phase), HazeFor(phase), _hasPhase ? _skyFadeSeconds : 0f);
             _hasPhase = true;
         }
 
@@ -124,6 +135,7 @@ public class DayNightCycle : MonoBehaviour
         float day = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-6f, _twilightTop + 4f, elevation));
 
         RenderSettings.ambientIntensity = Mathf.Lerp(_nightAmbient, _dayAmbient, day);
+        RenderSettings.reflectionIntensity = Mathf.Lerp(_nightReflections, 1f, day);
 
         if (_light == null) return;
 
@@ -158,15 +170,26 @@ public class DayNightCycle : MonoBehaviour
         return m != null ? m : _daySkybox;
     }
 
-    private void SetSkybox(Material source, float fadeSeconds)
+    private Color HazeFor(Phase phase)
+    {
+        return phase switch
+        {
+            Phase.Sunrise => _sunriseHaze,
+            Phase.Sunset => _sunsetHaze,
+            Phase.Night => _nightHaze,
+            _ => _dayHaze
+        };
+    }
+
+    private void SetSkybox(Material source, Color haze, float fadeSeconds)
     {
         if (source == null || source == _skySource) return;
 
         if (_fade != null) StopCoroutine(_fade);
-        _fade = StartCoroutine(FadeSkybox(source, fadeSeconds));
+        _fade = StartCoroutine(FadeSkybox(source, haze, fadeSeconds));
     }
 
-    private IEnumerator FadeSkybox(Material source, float seconds)
+    private IEnumerator FadeSkybox(Material source, Color haze, float seconds)
     {
         float half = seconds * 0.5f;
 
@@ -177,6 +200,7 @@ public class DayNightCycle : MonoBehaviour
         // ...swap to a copy of the new one (so the material asset itself is never changed)...
         if (_skyInstance != null) Destroy(_skyInstance);
         _skySource = source;
+        _hazeColor = haze;
         _skyInstance = new Material(source);
         _skyBaseExposure = _skyInstance.HasProperty(ExposureId) ? _skyInstance.GetFloat(ExposureId) : 1f;
         RenderSettings.skybox = _skyInstance;
@@ -204,6 +228,10 @@ public class DayNightCycle : MonoBehaviour
     {
         if (_skyInstance != null && _skyInstance.HasProperty(ExposureId))
             _skyInstance.SetFloat(ExposureId, value);
+
+        // The haze has to dim together with the sky, or the horizon would glow during a fade.
+        float brightness = _skyBaseExposure > 0f ? value / _skyBaseExposure : 1f;
+        RenderSettings.fogColor = (_hazeColor.linear * brightness).gamma;
     }
 
     // ------------------------------------------------------------------ sun maths (NOAA approximation)

@@ -2,120 +2,166 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Follows the middle of the battle and zooms out as the armies spread apart.
-/// Put it on the Main Camera. It reads unit positions from UnitRegistry,
-/// so reinforcements and disabled crabs are handled automatically.
+/// Third-person camera for the whole duck army: it sits behind the rearmost duck, a bit above,
+/// and looks the way the ducks are marching (towards the crabs).
+/// While the armies are fighting it keeps its direction, and when a new crab horde
+/// appears somewhere else it swings around behind the ducks again.
+/// Put it on the Main Camera. It reads unit positions from UnitRegistry.
 /// </summary>
+[RequireComponent(typeof(Camera))]
 public class BattleCamera : MonoBehaviour
 {
-    [Header("Who to Frame")]
-    [SerializeField] private bool includeDucks = true;
-    [SerializeField] private bool includeCrabs = true;
+    [Header("Position")]
+    [Tooltip("Metres between the camera and the rearmost duck.")]
+    [SerializeField, Min(1f)] private float distanceBehind = 13f;
 
-    [Header("Angle")]
-    [Tooltip("Direction from the battle's centre to the camera. (0, 1, -0.8) = above and behind, looking down at about 50°.")]
-    [SerializeField] private Vector3 viewDirection = new Vector3(0f, 1f, -0.8f);
+    [Tooltip("Camera height above the ducks, in metres.")]
+    [SerializeField, Min(1f)] private float height = 11f;
 
-    [Header("Zoom")]
-    [Tooltip("Closest the camera gets, used when the units are bunched up.")]
-    [SerializeField, Min(1f)] private float minDistance = 12f;
+    [Tooltip("The camera looks at a point this far in front of the army's centre. Higher = more horizon, lower = more ducks.")]
+    [SerializeField, Min(0f)] private float lookAhead = 10f;
 
-    [Tooltip("Furthest the camera goes, however far apart the units are.")]
-    [SerializeField, Min(1f)] private float maxDistance = 35f;
+    [Tooltip("How much of a wide army should fit on screen. 1 = exactly the whole width at the rearmost duck, 0 = never move back for it.")]
+    [SerializeField, Range(0f, 1.5f)] private float fitWidth = 0.8f;
 
-    [Tooltip("Extra camera distance per metre of battlefield width. 0 = never zoom.")]
-    [SerializeField, Min(0f)] private float distancePerMetre = 0.8f;
+    [Tooltip("The camera never goes further than this from the army's centre, even if a duck is left far behind.")]
+    [SerializeField, Min(5f)] private float maxDistance = 45f;
+
+    [Header("Direction")]
+    [Tooltip("When the middle of the crabs is closer than this to the middle of the ducks, it's a brawl: the camera keeps its direction.")]
+    [SerializeField, Min(0f)] private float holdDirectionWithin = 15f;
+
+    [Tooltip("Roughly how many seconds it takes to swing around when the ducks march in a new direction.")]
+    [SerializeField, Min(0.05f)] private float turnSmoothTime = 1.5f;
+
+    [Tooltip("Fastest the camera may swing around, in degrees per second.")]
+    [SerializeField, Min(1f)] private float maxTurnSpeed = 60f;
 
     [Header("Smoothing")]
     [Tooltip("Roughly how many seconds the camera takes to catch up. Higher = floatier.")]
-    [SerializeField, Min(0f)] private float followSmoothTime = 0.4f;
+    [SerializeField, Min(0.01f)] private float followSmoothTime = 0.4f;
 
-    [Tooltip("Zoom is smoothed more than movement, so it doesn't 'breathe' every time a crab dies.")]
-    [SerializeField, Min(0f)] private float zoomSmoothTime = 0.8f;
+    [Tooltip("Same, for moving closer or further away. Keep it higher, so the view doesn't 'breathe'.")]
+    [SerializeField, Min(0.01f)] private float zoomSmoothTime = 1.2f;
+
+    private Camera cam;
 
     private Vector3 focusPoint;
     private Vector3 focusVelocity;
-    private float currentDistance;
+    private float yaw;
+    private float targetYaw;
+    private float yawVelocity;
+    private float distance;
     private float distanceVelocity;
     private bool hasFocus;
+
+    private void Awake()
+    {
+        cam = GetComponent<Camera>();
+        targetYaw = transform.eulerAngles.y;
+    }
 
     // LateUpdate runs after every unit has moved this frame, so the camera never lags a frame behind.
     private void LateUpdate()
     {
-        if (!TryGetBattleBounds(out Bounds bounds))
+        IReadOnlyList<HordeUnit> ducks = UnitRegistry.GetUnits(Team.Ducks);
+
+        if (ducks.Count == 0)
         {
-            // No units: stay where we are instead of snapping to the world origin.
+            // Nobody to follow: stay where we are.
             return;
         }
 
-        Vector3 targetFocus = bounds.center;
-        float battleWidth = Mathf.Max(bounds.size.x, bounds.size.z);
-        float targetDistance = Mathf.Clamp(minDistance + (battleWidth * distancePerMetre), minDistance, maxDistance);
+        Vector3 duckCentre = GetCentre(ducks);
+        UpdateTargetYaw(duckCentre);
 
         if (!hasFocus)
         {
             // First frame: jump straight there, so the game doesn't start with the camera swooping in.
-            focusPoint = targetFocus;
-            currentDistance = targetDistance;
+            focusPoint = duckCentre;
+            yaw = targetYaw;
+            distance = GetTargetDistance(ducks, duckCentre);
             hasFocus = true;
         }
-        else
+        else if (Time.deltaTime > 0f) // the Escape menu stops time
         {
-            focusPoint = Vector3.SmoothDamp(focusPoint, targetFocus, ref focusVelocity, followSmoothTime);
-            currentDistance = Mathf.SmoothDamp(currentDistance, targetDistance, ref distanceVelocity, zoomSmoothTime);
+            focusPoint = Vector3.SmoothDamp(focusPoint, duckCentre, ref focusVelocity, followSmoothTime);
+            yaw = Mathf.SmoothDampAngle(yaw, targetYaw, ref yawVelocity, turnSmoothTime, maxTurnSpeed);
+            distance = Mathf.SmoothDamp(distance, GetTargetDistance(ducks, duckCentre), ref distanceVelocity, zoomSmoothTime);
         }
 
         ApplyTransform();
     }
 
-    private void ApplyTransform()
+    /// <summary>The marching direction is from the middle of the ducks to the middle of the crabs.</summary>
+    private void UpdateTargetYaw(Vector3 duckCentre)
     {
-        Vector3 direction = viewDirection.sqrMagnitude > 0.0001f ? viewDirection.normalized : Vector3.up;
+        IReadOnlyList<HordeUnit> crabs = UnitRegistry.GetUnits(Team.Crabs);
 
-        transform.position = focusPoint + (direction * currentDistance);
-        transform.rotation = Quaternion.LookRotation(-direction, Vector3.up);
-    }
-
-    private bool TryGetBattleBounds(out Bounds bounds)
-    {
-        bounds = default;
-        bool hasAny = false;
-
-        if (includeDucks)
+        if (crabs.Count == 0)
         {
-            hasAny |= EncapsulateTeam(UnitRegistry.GetUnits(Team.Ducks), ref bounds, hasAny);
+            // Between two hordes: keep looking the same way.
+            return;
         }
 
-        if (includeCrabs)
+        Vector3 toCrabs = GetCentre(crabs) - duckCentre;
+        toCrabs.y = 0f;
+
+        // In a brawl the crabs are all around the ducks, so this direction would jump about.
+        // On the very first frame we need a direction no matter what.
+        bool isBrawl = toCrabs.sqrMagnitude < holdDirectionWithin * holdDirectionWithin;
+
+        if ((isBrawl && hasFocus) || toCrabs.sqrMagnitude < 0.01f)
         {
-            hasAny |= EncapsulateTeam(UnitRegistry.GetUnits(Team.Crabs), ref bounds, hasAny);
+            return;
         }
 
-        return hasAny;
+        targetYaw = Mathf.Atan2(toCrabs.x, toCrabs.z) * Mathf.Rad2Deg;
     }
 
-    private static bool EncapsulateTeam(IReadOnlyList<HordeUnit> units, ref Bounds bounds, bool hasStarted)
+    /// <summary>How far behind the army's centre the camera must be to have every duck in front of it.</summary>
+    private float GetTargetDistance(IReadOnlyList<HordeUnit> ducks, Vector3 duckCentre)
     {
-        bool addedAny = false;
+        Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
+        Vector3 forward = facing * Vector3.forward;
+        Vector3 right = facing * Vector3.right;
+
+        float rear = 0f;
+        float halfWidth = 0f;
 
         // for, not foreach: no garbage every frame.
-        for (int i = 0; i < units.Count; i++)
+        for (int i = 0; i < ducks.Count; i++)
         {
-            Vector3 position = units[i].transform.position;
-
-            if (!hasStarted && !addedAny)
-            {
-                // Start the box at the first unit, not at (0,0,0), or the world origin gets dragged into the frame.
-                bounds = new Bounds(position, Vector3.zero);
-            }
-            else
-            {
-                bounds.Encapsulate(position);
-            }
-
-            addedAny = true;
+            Vector3 offset = ducks[i].transform.position - duckCentre;
+            rear = Mathf.Max(rear, -Vector3.Dot(offset, forward));
+            halfWidth = Mathf.Max(halfWidth, Mathf.Abs(Vector3.Dot(offset, right)));
         }
 
-        return addedAny;
+        float tanHalfView = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
+        float behindForWidth = halfWidth * fitWidth / tanHalfView;
+
+        return Mathf.Min(rear + Mathf.Max(distanceBehind, behindForWidth), maxDistance);
+    }
+
+    private void ApplyTransform()
+    {
+        Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+
+        Vector3 position = focusPoint - (forward * distance) + (Vector3.up * height);
+        Vector3 lookAt = focusPoint + (forward * lookAhead);
+
+        transform.SetPositionAndRotation(position, Quaternion.LookRotation(lookAt - position, Vector3.up));
+    }
+
+    private static Vector3 GetCentre(IReadOnlyList<HordeUnit> units)
+    {
+        Vector3 sum = Vector3.zero;
+
+        for (int i = 0; i < units.Count; i++)
+        {
+            sum += units[i].transform.position;
+        }
+
+        return sum / units.Count;
     }
 }
