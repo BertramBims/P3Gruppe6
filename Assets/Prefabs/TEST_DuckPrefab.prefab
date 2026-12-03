@@ -50,6 +50,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
   playerType: {fileID: 11400000, guid: 5653753eae61e5549a7990d5f5007480, type: 2}
+  soldierType: {fileID: 11400000, guid: 09b42a2768d96a34882aeb34d53ed243, type: 2}
 --- !u!195 &6931693665577262133
 NavMeshAgent:
   m_ObjectHideFlags: 0

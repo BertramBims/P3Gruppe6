@@ -12,8 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c128a8b629114fe4981525d0b7353864, type: 3}
   m_Name: Duck-Private
   m_EditorClassIdentifier: Assembly-CSharp::DuckSoldierType
+  ownedFromStart: 1
+  minutesToUnlock: 1
   soldierName: Duck-Private
   portrait: {fileID: 21300000, guid: 010f6f1a308d539439265b94a314ac41, type: 3}
+  battlePrefab: {fileID: 55448575811381988, guid: 70fce993eafd5bb45a1e50fa13d1353a, type: 3}
   maxLevel: 50
   baseXPPerLevel: 100
   xpGrowth: 1.15
+  damagePerLevel: 0.03

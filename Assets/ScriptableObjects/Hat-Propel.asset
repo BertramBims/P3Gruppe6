@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 868641991f375ce4e98d3553ec35f577, type: 3}
+  m_Name: Hat-Propel
+  m_EditorClassIdentifier: Assembly-CSharp::HatType
+  ownedFromStart: 0
+  minutesToUnlock: 24
+  hatName: Propel Hat
+  prefab: {fileID: 6166672562725556769, guid: 4a733f8ca47e85745ac84227c1191e2c, type: 3}
+  bonus: 2
+  bonusAmount: 0.15

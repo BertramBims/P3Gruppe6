@@ -5994,9 +5994,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6fd63a2292097a04486ba98a2c7debba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DuckArmyManager
-  soldierTypes:
-  - {fileID: 11400000, guid: 09b42a2768d96a34882aeb34d53ed243, type: 2}
-  ownedSoldiers: []
+  catalog: {fileID: 11400000, guid: 1e0b5309b4581d249ac1bda863c13de0, type: 2}
   cards:
   - {fileID: 476488928}
 --- !u!4 &2112428915

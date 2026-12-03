@@ -19,8 +19,29 @@ public class PlayerHorde : MonoBehaviour
     {
         BuildHorde();
         SpawnHero();
+    }
 
-        // After SpawnHero, because the hero's multiplier affects every duck's damage.
+    // In Start, because the army manager loads the duck levels in its Awake.
+    private void Start()
+    {
+        ConfigureAttackers();
+
+        if (DuckArmyManager.Instance != null)
+        {
+            DuckArmyManager.Instance.OnLevelUp += HandleLevelUp;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (DuckArmyManager.Instance != null)
+        {
+            DuckArmyManager.Instance.OnLevelUp -= HandleLevelUp;
+        }
+    }
+
+    private void HandleLevelUp(DuckSoldierInstance soldier, int newLevel)
+    {
         ConfigureAttackers();
     }
 
@@ -99,7 +120,7 @@ public class PlayerHorde : MonoBehaviour
     }
 
     /// <summary>
-    /// Gives every duck its own per-hit damage: its PlayerType damage times the hero multiplier.
+    /// Gives every duck its own per-hit damage: its PlayerType damage times the hero and level multipliers.
     /// Call this again if the hero or the duck types change mid-battle.
     /// </summary>
     public void ConfigureAttackers()
@@ -115,24 +136,20 @@ public class PlayerHorde : MonoBehaviour
 
             if (player.TryGetComponent(out UnitAttacker attacker))
             {
-                attacker.SetDamage(Mathf.RoundToInt(player.playerType.damage * multiplier));
+                attacker.SetDamage(player.playerType.damage * multiplier * GetLevelMultiplier(player));
             }
         }
     }
 
-    public int TotalDamage()
+    private static float GetLevelMultiplier(Player player)
     {
-        int damage = 0;
-
-        foreach (Player player in players)
+        if (player.soldierType == null || DuckArmyManager.Instance == null)
         {
-            if (player != null && player.playerType != null)
-            {
-                damage += player.playerType.damage;
-            }
+            return 1f;
         }
 
-        return Mathf.RoundToInt(damage * GetHeroMultiplier());
+        DuckSoldierInstance soldier = DuckArmyManager.Instance.GetSoldier(player.soldierType);
+        return soldier != null ? player.soldierType.DamageMultiplierAtLevel(soldier.level) : 1f;
     }
 
     private float GetHeroMultiplier()

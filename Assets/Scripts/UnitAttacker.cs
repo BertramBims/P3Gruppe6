@@ -7,8 +7,8 @@ using UnityEngine;
 [RequireComponent(typeof(HordeUnit))]
 public class UnitAttacker : MonoBehaviour
 {
-    [Tooltip("Damage per hit. PlayerHorde overwrites this from the PlayerType and hero multiplier.")]
-    [SerializeField, Min(0)] private int damage = 1;
+    [Tooltip("Average damage per hit. PlayerHorde overwrites this from the PlayerType and hero multiplier.")]
+    [SerializeField, Min(0)] private float damage = 1f;
 
     [Tooltip("Seconds between hits.")]
     [SerializeField, Min(0.05f)] private float attackInterval = 1f;
@@ -16,11 +16,12 @@ public class UnitAttacker : MonoBehaviour
     private HordeUnit unit;
     private IDamageable targetDamageable;
     private float attackTimer;
+    private float damageCarry;
 
     // Fully qualified because "using System;" would make Random ambiguous (System.Random vs UnityEngine.Random).
     public event System.Action Attacked; // hook animations, sounds and VFX onto this
 
-    public int Damage => damage;
+    public float Damage => damage;
 
     private void Awake()
     {
@@ -60,13 +61,23 @@ public class UnitAttacker : MonoBehaviour
         }
 
         attackTimer = attackInterval;
-        targetDamageable.TakeDamage(damage);
+        targetDamageable.TakeDamage(NextHitDamage());
         OnAttacked();
     }
 
-    public void SetDamage(int value)
+    public void SetDamage(float value)
     {
-        damage = Mathf.Max(0, value);
+        damage = Mathf.Max(0f, value);
+    }
+
+    // Health is in whole numbers, so the fraction is saved up for the next hits:
+    // 3.3 damage hits for 3, 3, 3, 4 ... Without this, small bonuses would be rounded away.
+    private int NextHitDamage()
+    {
+        damageCarry += damage;
+        int hit = Mathf.FloorToInt(damageCarry + 0.001f);
+        damageCarry -= hit;
+        return hit;
     }
 
     private bool CanAttack()

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 914c4cab7e23f054baad49b7a1d72b78, type: 3}
+  m_Name: GameCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::GameCatalog
+  ducks:
+  - {fileID: 11400000, guid: 09b42a2768d96a34882aeb34d53ed243, type: 2}
+  - {fileID: 11400000, guid: 3caa22ae5265594409fc26362dc9bb21, type: 2}
+  - {fileID: 11400000, guid: 2761fac2435c1934c8fab0a7dba929ed, type: 2}
+  hats:
+  - {fileID: 11400000, guid: 737732fc70558b948a617298cd0a7407, type: 2}
+  - {fileID: 11400000, guid: 7100afc1fdb76264e944b5cbebe649ee, type: 2}
+  - {fileID: 11400000, guid: f92cb069f867e3e45b9fbab7aecf22f1, type: 2}
+  - {fileID: 11400000, guid: 8ae5abcc33ff96f4d96cecaf17deb050, type: 2}

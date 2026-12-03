@@ -6,7 +6,10 @@ using UnityEngine.SceneManagement;
 
 public class SessionRewards : MonoBehaviour
 {
-    // One unit of XP earned by one soldier during the session.
+    // However much XP was earned, the bar fills in about this many steps.
+    private const int GrantSteps = 30;
+
+    // All XP one soldier has earned but not received yet.
     [Serializable]
     public struct XPGrant
     {
@@ -14,7 +17,8 @@ public class SessionRewards : MonoBehaviour
         public int amount;
     }
 
-    private List<XPGrant> pendingGrants = new List<XPGrant>();
+    private readonly List<XPGrant> pendingGrants = new List<XPGrant>();
+    private readonly List<string> unlockedThisSession = new List<string>();
 
     [SerializeField] private AudioClip _sessionEndSFX;
 
@@ -26,6 +30,11 @@ public class SessionRewards : MonoBehaviour
     [SerializeField] private SessionTimeline _timeline;
     [SerializeField] private TimelineView _timelineView;
 
+    [Header("Unlock progress")]
+    [SerializeField] private CombatManager combatManager;
+    [SerializeField] private FocusProgressTracker focusTracker;
+    [SerializeField] private UnlockGoalView goalView;
+
     [Header("Reward pacing")]
     public float delayBetweenGrants = 0.1f;
 
@@ -34,16 +43,46 @@ public class SessionRewards : MonoBehaviour
         // Only the end of the LAST cycle counts as "session finished".
         _setupMenu = GetComponent<SetupMenu>();
         _setupMenu.OnSessionComplete += OnSessionFinished;
+
+        DuckArmyManager.Instance.Progress.Unlocked += HandleUnlocked;
+    }
+
+    private void OnDestroy()
+    {
+        // Leaving in the middle of a session, or while the XP bar is still filling, keeps everything earned.
+        GrantRemainingRewards();
+
+        if (DuckArmyManager.Instance != null)
+            DuckArmyManager.Instance.Progress.Unlocked -= HandleUnlocked;
+    }
+
+    // Runs before objects are destroyed, so the army manager still exists.
+    private void OnApplicationQuit()
+    {
+        GrantRemainingRewards();
     }
 
     public void AddXP(int amount)
     {
         DuckSoldierInstance soldier = DuckArmyManager.Instance.ownedSoldiers[0];
-        pendingGrants.Add(new XPGrant { soldier = soldier, amount = amount });
+        int index = pendingGrants.FindIndex(grant => grant.soldier == soldier);
+
+        if (index < 0)
+        {
+            pendingGrants.Add(new XPGrant { soldier = soldier, amount = amount });
+            return;
+        }
+
+        XPGrant existing = pendingGrants[index];
+        existing.amount += amount;
+        pendingGrants[index] = existing;
     }
 
     public void OnSessionFinished()
     {
+        // Freeze the battle, so nothing more is earned behind the menu.
+        if (combatManager != null) combatManager.PauseForBreak();
+
         AudioManager.Instance.PlaySfxClip(_sessionEndSFX);
         _sessionFinishedMenu.SetActive(true);
 
@@ -53,20 +92,54 @@ public class SessionRewards : MonoBehaviour
             if (_timelineView != null) _timelineView.Show(_timeline);
         }
 
+        if (focusTracker != null) focusTracker.Flush();
+        if (goalView != null) goalView.Show(DuckArmyManager.Instance.Progress, unlockedThisSession);
+
         StartCoroutine(GrantAllRewards());
         Debug.Log("Session finished!");
     }
 
     public IEnumerator GrantAllRewards()
     {
-        foreach (var grant in pendingGrants)
+        while (pendingGrants.Count > 0)
         {
-            DuckArmyManager.Instance.GrantXP(grant.soldier, grant.amount);
-            yield return new WaitForSeconds(delayBetweenGrants);
-        }
+            int step = Mathf.CeilToInt(pendingGrants[0].amount / (float)GrantSteps);
 
-        pendingGrants.Clear();
-        SaveSystem.Save(DuckArmyManager.Instance);
+            for (int i = 0; i < GrantSteps && pendingGrants.Count > 0; i++)
+            {
+                if (GrantFirst(step)) break;
+                yield return new WaitForSeconds(delayBetweenGrants);
+            }
+        }
+    }
+
+    // Gives the first soldier in the list up to this much XP. Returns true when that soldier is done.
+    private bool GrantFirst(int amount)
+    {
+        XPGrant grant = pendingGrants[0];
+        int given = Mathf.Min(amount, grant.amount);
+        grant.amount -= given;
+
+        // Updated before granting, so the same XP can never be given twice.
+        bool isDone = grant.amount <= 0;
+        if (isDone) pendingGrants.RemoveAt(0);
+        else pendingGrants[0] = grant;
+
+        DuckArmyManager.Instance.GrantXP(grant.soldier, given);
+        return isDone;
+    }
+
+    private void GrantRemainingRewards()
+    {
+        if (DuckArmyManager.Instance == null) return;
+
+        while (pendingGrants.Count > 0)
+            GrantFirst(pendingGrants[0].amount);
+    }
+
+    private void HandleUnlocked(UnlockableItem item)
+    {
+        unlockedThisSession.Add(item.DisplayName);
     }
 
     // Hooked to the "Another cycle" button in the done menu.

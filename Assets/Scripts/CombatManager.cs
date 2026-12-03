@@ -107,6 +107,12 @@ public class CombatManager : MonoBehaviour
         isDistracted = false;
         isRunning = true;
         BattleState.SetPaused(false);
+
+        // A break can start just after a horde was beaten, which cancels the new one. Bring it now instead.
+        if (enemyHorde != null && enemyHorde.IsDefeated())
+        {
+            enemyHorde.Respawn();
+        }
     }
 
     /// <summary>Stops the battle during a break without counting it as finished.</summary>

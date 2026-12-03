@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 868641991f375ce4e98d3553ec35f577, type: 3}
+  m_Name: Hat-Top
+  m_EditorClassIdentifier: Assembly-CSharp::HatType
+  ownedFromStart: 0
+  minutesToUnlock: 240
+  hatName: Top Hat
+  prefab: {fileID: 2259055972889528456, guid: 4a86516ce445e514cb8ba2691014d551, type: 3}
+  bonus: 0
+  bonusAmount: 0.1
