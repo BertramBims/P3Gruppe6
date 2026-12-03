@@ -10,12 +10,14 @@ public class PlayerProgress
 {
     private readonly GameCatalog catalog;
     private readonly SaveData data;
+    private readonly List<DuckSoldierType> army = new List<DuckSoldierType>();
 
     public PlayerProgress(GameCatalog catalog, SaveData data)
     {
         this.catalog = catalog;
         this.data = data;
         EnsureGoal();
+        LoadArmy();
     }
 
     public event Action<UnlockableItem> Unlocked;
@@ -23,6 +25,13 @@ public class PlayerProgress
 
     /// <summary>The locked item that focused time goes to. Null when everything is unlocked.</summary>
     public UnlockableItem Goal { get; private set; }
+
+    /// <summary>The duck types the player brings to battle. Never empty.</summary>
+    public IReadOnlyList<DuckSoldierType> Army => army;
+
+    public int MaxArmyTypes => catalog.MaxArmyTypes;
+    public int ArmySize => catalog.GetArmySize(army.Count);
+    public bool IsArmyFull => army.Count >= MaxArmyTypes;
 
     public float TotalFocusedSeconds => data.totalFocusedSeconds;
 
@@ -91,6 +100,36 @@ public class PlayerProgress
         return true;
     }
 
+    public bool IsInArmy(DuckSoldierType duck)
+    {
+        return army.Contains(duck);
+    }
+
+    /// <summary>How many ducks of the type in this slot. The army is split evenly, and the first slots get the odd ones.</summary>
+    public int GetArmyCount(int slot)
+    {
+        int count = ArmySize / army.Count;
+        return slot < ArmySize % army.Count ? count + 1 : count;
+    }
+
+    public bool TryAddToArmy(DuckSoldierType duck)
+    {
+        if (!AddToArmy(duck)) return false;
+
+        Changed?.Invoke();
+        return true;
+    }
+
+    public bool TryRemoveFromArmy(DuckSoldierType duck)
+    {
+        // There must always be someone left to fight.
+        if (army.Count <= 1 || !army.Remove(duck)) return false;
+
+        data.armyIds.Remove(duck.Id);
+        Changed?.Invoke();
+        return true;
+    }
+
     public void AddFocusedTime(float seconds)
     {
         if (seconds <= 0f) return;
@@ -132,7 +171,39 @@ public class PlayerProgress
         data.goalId = "";
         EnsureGoal();
 
+        // A new duck joins right away if there is room. In the menu the player can change it.
+        if (item is DuckSoldierType duck) AddToArmy(duck);
+
         Unlocked?.Invoke(item);
+    }
+
+    private bool AddToArmy(DuckSoldierType duck)
+    {
+        if (duck == null || IsArmyFull || IsInArmy(duck) || !IsUnlocked(duck)) return false;
+
+        army.Add(duck);
+        data.armyIds.Add(duck.Id);
+        return true;
+    }
+
+    private void LoadArmy()
+    {
+        // Rebuilt from scratch, so ducks that were removed from the game disappear from the save too.
+        List<string> savedIds = new List<string>(data.armyIds);
+        data.armyIds.Clear();
+
+        foreach (string id in savedIds)
+        {
+            AddToArmy(catalog.Find(id) as DuckSoldierType);
+        }
+
+        if (army.Count > 0) return;
+
+        // New game, or a save from before armies existed: bring everything the player has.
+        foreach (DuckSoldierType duck in catalog.Ducks)
+        {
+            AddToArmy(duck);
+        }
     }
 
     // There is always a goal while something is locked: the saved one, or else the quickest to unlock.

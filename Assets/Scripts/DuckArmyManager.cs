@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// Holds the player's ducks and unlocks, and saves them. There is one per scene in the editor,
 /// but the first one to load survives scene changes and the others hand over their cards to it.
 /// </summary>
+[DefaultExecutionOrder(-100)] // before the battle scene builds the army
 public class DuckArmyManager : MonoBehaviour
 {
     public static DuckArmyManager Instance { get; private set; }
@@ -20,6 +22,9 @@ public class DuckArmyManager : MonoBehaviour
     [Tooltip("The cards in THIS scene.")]
     public DuckSoldierCard[] cards;
 
+    [Tooltip("On: the cards show the ducks in the army. Off: every duck the player owns.")]
+    [SerializeField] private bool cardsShowArmyOnly;
+
     private SaveData data;
 
     public GameCatalog Catalog => catalog;
@@ -30,7 +35,7 @@ public class DuckArmyManager : MonoBehaviour
         if (Instance != null && Instance != this)
         {
             // The surviving manager's cards were destroyed together with the old scene: give it ours.
-            Instance.UseCards(cards);
+            Instance.UseCards(cards, cardsShowArmyOnly);
             Destroy(gameObject);
             return;
         }
@@ -53,22 +58,27 @@ public class DuckArmyManager : MonoBehaviour
         RefreshAllCards();
     }
 
-    private void UseCards(DuckSoldierCard[] newCards)
+    private void UseCards(DuckSoldierCard[] newCards, bool showArmyOnly)
     {
         cards = newCards;
+        cardsShowArmyOnly = showArmyOnly;
         RefreshAllCards();
     }
 
     public void RefreshAllCards()
     {
+        List<DuckSoldierInstance> soldiers = cardsShowArmyOnly
+            ? GetArmySoldiers()
+            : new List<DuckSoldierInstance>(ownedSoldiers);
+
         for (int i = 0; i < cards.Length; i++)
         {
             if (cards[i] == null) continue;
 
-            if (i < ownedSoldiers.Length)
+            if (i < soldiers.Count)
             {
+                cards[i].Setup(soldiers[i], GetType(soldiers[i].typeId));
                 cards[i].gameObject.SetActive(true);
-                cards[i].Setup(ownedSoldiers[i], GetType(ownedSoldiers[i].typeId));
             }
             else
             {
@@ -91,6 +101,20 @@ public class DuckArmyManager : MonoBehaviour
         }
 
         return null;
+    }
+
+    /// <summary>The player's own duck for every type in the army.</summary>
+    public List<DuckSoldierInstance> GetArmySoldiers()
+    {
+        List<DuckSoldierInstance> soldiers = new List<DuckSoldierInstance>();
+
+        foreach (DuckSoldierType type in Progress.Army)
+        {
+            DuckSoldierInstance soldier = GetSoldier(type);
+            if (soldier != null) soldiers.Add(soldier);
+        }
+
+        return soldiers;
     }
 
     public void GrantXP(DuckSoldierInstance soldier, int amount)
@@ -123,6 +147,16 @@ public class DuckArmyManager : MonoBehaviour
     public void SetGoal(UnlockableItem item)
     {
         if (Progress.TrySetGoal(item)) Save();
+    }
+
+    /// <summary>Puts a duck type in the army, or takes it out, and saves the choice.</summary>
+    public void ToggleInArmy(DuckSoldierType type)
+    {
+        bool hasChanged = Progress.IsInArmy(type)
+            ? Progress.TryRemoveFromArmy(type)
+            : Progress.TryAddToArmy(type);
+
+        if (hasChanged) Save();
     }
 
     /// <summary>Puts a hat on the hero, or takes it off with null, and saves the choice.</summary>

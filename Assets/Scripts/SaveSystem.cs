@@ -13,6 +13,7 @@ public class SaveData
     public List<UnlockProgress> unlockProgress = new List<UnlockProgress>();
     public string goalId = "";
     public string equippedHatId = "";
+    public List<string> armyIds = new List<string>();
     public float totalFocusedSeconds;
 }
 

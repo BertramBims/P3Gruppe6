@@ -6,10 +6,15 @@ public class PlayerHorde : MonoBehaviour
     private const int MaxPoolSize = 25;
 
     [SerializeField] private GameObject heroPrefab;
+
+    [Tooltip("Only used in test scenes without a DuckArmyManager. Otherwise the player's army decides.")]
     [SerializeField] private GameObject playerPrefab;
+
     [SerializeField] private int gridColumns = 5;
     [SerializeField] private float spacing = 1.5f;
     [SerializeField] private Vector3 heroSpawnOffset = new Vector3(0f, 0f, 3f);
+
+    [Tooltip("Only used in test scenes without a DuckArmyManager. Otherwise the GameCatalog decides.")]
     public int hordeSize = 10;
 
     private List<Player> players = new List<Player>(MaxPoolSize);
@@ -55,32 +60,18 @@ public class PlayerHorde : MonoBehaviour
     {
         players.Clear();
 
-        if (playerPrefab == null)
-        {
-            Debug.LogWarning("PlayerHorde: No player prefab assigned.");
-            return;
-        }
-
-        int poolSize = Mathf.Min(MaxPoolSize, hordeSize);
+        List<GameObject> prefabs = GetDuckPrefabs();
+        int poolSize = Mathf.Min(MaxPoolSize, prefabs.Count);
         int rowCount = Mathf.CeilToInt(poolSize / (float)gridColumns);
 
         for (int i = 0; i < poolSize; i++)
         {
-            GameObject playerObject = Instantiate(playerPrefab, transform);
+            GameObject playerObject = Instantiate(prefabs[i], transform);
             Player player = playerObject.GetComponent<Player>();
 
             if (player == null)
             {
                 player = playerObject.AddComponent<Player>();
-            }
-
-            if (player.playerType == null)
-            {
-                Player prefabPlayer = playerPrefab.GetComponent<Player>();
-                if (prefabPlayer != null && prefabPlayer.playerType != null)
-                {
-                    player.playerType = prefabPlayer.playerType;
-                }
             }
 
             int column = i % gridColumns;
@@ -96,6 +87,41 @@ public class PlayerHorde : MonoBehaviour
             playerObject.transform.localRotation = Quaternion.identity;
 
             players.Add(player);
+        }
+    }
+
+    /// <summary>One prefab for every duck in the army, so each type stands together as a group.</summary>
+    private List<GameObject> GetDuckPrefabs()
+    {
+        List<GameObject> prefabs = new List<GameObject>(MaxPoolSize);
+
+        if (DuckArmyManager.Instance == null)
+        {
+            AddPrefab(prefabs, playerPrefab, hordeSize);
+            return prefabs;
+        }
+
+        PlayerProgress progress = DuckArmyManager.Instance.Progress;
+
+        for (int slot = 0; slot < progress.Army.Count; slot++)
+        {
+            AddPrefab(prefabs, progress.Army[slot].battlePrefab, progress.GetArmyCount(slot));
+        }
+
+        return prefabs;
+    }
+
+    private static void AddPrefab(List<GameObject> prefabs, GameObject prefab, int count)
+    {
+        if (prefab == null)
+        {
+            Debug.LogWarning("PlayerHorde: A duck type has no battle prefab.");
+            return;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            prefabs.Add(prefab);
         }
     }
 

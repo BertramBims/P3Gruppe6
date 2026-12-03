@@ -21,7 +21,7 @@ public class DamagePopup : MonoBehaviour
     /// <summary>Shows a number at a world position.</summary>
     public static void Spawn(Vector3 position, int amount, Color color, float size = 3f, float lifetime = 0.8f, float riseSpeed = 1.6f)
     {
-        DamagePopup popup = Pool.Count > 0 ? Pool.Pop() : Create();
+        DamagePopup popup = TakeFromPool();
 
         popup.transform.position = position;
         popup.text.text = amount.ToString();
@@ -35,6 +35,23 @@ public class DamagePopup : MonoBehaviour
         popup.drift = new Vector3(Random.Range(-0.5f, 0.5f), 0f, Random.Range(-0.5f, 0.5f));
         popup.age = 0f;
         popup.gameObject.SetActive(true);
+    }
+
+    // Leaving a scene destroys its popups, but this static pool survives and still lists them.
+    // Unity treats a destroyed popup as null, so those are skipped here.
+    private static DamagePopup TakeFromPool()
+    {
+        while (Pool.Count > 0)
+        {
+            DamagePopup popup = Pool.Pop();
+
+            if (popup != null)
+            {
+                return popup;
+            }
+        }
+
+        return Create();
     }
 
     private static DamagePopup Create()

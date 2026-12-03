@@ -21,6 +21,9 @@ public class UnlockList : MonoBehaviour
     [Tooltip("Optional. This hero tries on the hat the mouse is over.")]
     [SerializeField] private HeroHat previewHero;
 
+    [Tooltip("Optional. Shows the duck the mouse is over next to the army.")]
+    [SerializeField] private ArmyView previewArmy;
+
     private readonly List<UnlockCard> cards = new List<UnlockCard>();
 
     private PlayerProgress Progress => DuckArmyManager.Instance.Progress;
@@ -88,6 +91,8 @@ public class UnlockList : MonoBehaviour
 
     private void HandleHoverChanged(UnlockCard card, bool isHovered)
     {
+        if (previewArmy != null) previewArmy.Preview(isHovered ? card.Item as DuckSoldierType : null);
+
         if (previewHero == null) return;
 
         if (isHovered) previewHero.Show(card.Item as HatType);

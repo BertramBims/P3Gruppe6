@@ -49,7 +49,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 57f06868e5da320459083312e50a5998, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
-  playerType: {fileID: 11400000, guid: 5653753eae61e5549a7990d5f5007480, type: 2}
+  playerType: {fileID: 11400000, guid: bc2a48bed3630e646977d9d3f4365d55, type: 2}
   soldierType: {fileID: 11400000, guid: 2761fac2435c1934c8fab0a7dba929ed, type: 2}
 --- !u!195 &6931693665577262133
 NavMeshAgent:
@@ -61,7 +61,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 3.5
-  m_Speed: 3.5
+  m_Speed: 3.3
   m_Acceleration: 12
   avoidancePriority: 50
   m_AngularSpeed: 120
@@ -87,7 +87,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HordeUnit
   team: 0
   retargetInterval: 0.25
-  attackRange: 8.5
+  attackRange: 20
   turnSpeed: 540
   facingSpeedThreshold: 0.1
   spawnSnapDistance: 3
@@ -104,8 +104,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cb9754ebe3e1494ba543639c8d76828, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UnitAttacker
-  damage: 3
-  attackInterval: 1
+  damage: 12
+  attackInterval: 2.5
 --- !u!135 &3352457532976935385
 SphereCollider:
   m_ObjectHideFlags: 0

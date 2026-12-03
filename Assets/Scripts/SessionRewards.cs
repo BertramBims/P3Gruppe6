@@ -27,6 +27,9 @@ public class SessionRewards : MonoBehaviour
     private SetupMenu _setupMenu;
     private float xpCarry;
 
+    // The ducks that are in this battle. A duck unlocked halfway didn't fight, so it gets no XP yet.
+    private List<DuckSoldierInstance> fighters;
+
     [Header("Timeline overview")]
     [SerializeField] private SessionTimeline _timeline;
     [SerializeField] private TimelineView _timelineView;
@@ -45,6 +48,7 @@ public class SessionRewards : MonoBehaviour
         _setupMenu = GetComponent<SetupMenu>();
         _setupMenu.OnSessionComplete += OnSessionFinished;
 
+        fighters = DuckArmyManager.Instance.GetArmySoldiers();
         DuckArmyManager.Instance.Progress.Unlocked += HandleUnlocked;
     }
 
@@ -63,6 +67,7 @@ public class SessionRewards : MonoBehaviour
         GrantRemainingRewards();
     }
 
+    // Every duck type in the army gets all of the XP, so bringing more types never costs levels.
     public void AddXP(int baseAmount)
     {
         // XP is in whole numbers, so the fraction from the hat bonus is saved up for the next crabs.
@@ -70,7 +75,14 @@ public class SessionRewards : MonoBehaviour
         int amount = Mathf.FloorToInt(xpCarry + 0.001f);
         xpCarry -= amount;
 
-        DuckSoldierInstance soldier = DuckArmyManager.Instance.ownedSoldiers[0];
+        foreach (DuckSoldierInstance soldier in fighters)
+        {
+            AddPendingXP(soldier, amount);
+        }
+    }
+
+    private void AddPendingXP(DuckSoldierInstance soldier, int amount)
+    {
         int index = pendingGrants.FindIndex(grant => grant.soldier == soldier);
 
         if (index < 0)
@@ -107,32 +119,40 @@ public class SessionRewards : MonoBehaviour
 
     public IEnumerator GrantAllRewards()
     {
+        int mostXP = 0;
+
+        foreach (XPGrant grant in pendingGrants)
+        {
+            mostXP = Mathf.Max(mostXP, grant.amount);
+        }
+
+        int step = Mathf.Max(1, Mathf.CeilToInt(mostXP / (float)GrantSteps));
+
+        // All the bars fill at the same time.
         while (pendingGrants.Count > 0)
         {
-            int step = Mathf.CeilToInt(pendingGrants[0].amount / (float)GrantSteps);
-
-            for (int i = 0; i < GrantSteps && pendingGrants.Count > 0; i++)
+            // Backwards, because a soldier that is done is removed from the list.
+            for (int i = pendingGrants.Count - 1; i >= 0; i--)
             {
-                if (GrantFirst(step)) break;
-                yield return new WaitForSeconds(delayBetweenGrants);
+                GrantXP(i, step);
             }
+
+            yield return new WaitForSeconds(delayBetweenGrants);
         }
     }
 
-    // Gives the first soldier in the list up to this much XP. Returns true when that soldier is done.
-    private bool GrantFirst(int amount)
+    // Gives one soldier in the list up to this much XP, and removes it from the list when it has everything.
+    private void GrantXP(int index, int amount)
     {
-        XPGrant grant = pendingGrants[0];
+        XPGrant grant = pendingGrants[index];
         int given = Mathf.Min(amount, grant.amount);
         grant.amount -= given;
 
         // Updated before granting, so the same XP can never be given twice.
-        bool isDone = grant.amount <= 0;
-        if (isDone) pendingGrants.RemoveAt(0);
-        else pendingGrants[0] = grant;
+        if (grant.amount <= 0) pendingGrants.RemoveAt(index);
+        else pendingGrants[index] = grant;
 
         DuckArmyManager.Instance.GrantXP(grant.soldier, given);
-        return isDone;
     }
 
     private void GrantRemainingRewards()
@@ -140,7 +160,7 @@ public class SessionRewards : MonoBehaviour
         if (DuckArmyManager.Instance == null) return;
 
         while (pendingGrants.Count > 0)
-            GrantFirst(pendingGrants[0].amount);
+            GrantXP(0, pendingGrants[0].amount);
     }
 
     private void HandleUnlocked(UnlockableItem item)

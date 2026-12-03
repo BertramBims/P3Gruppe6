@@ -14,6 +14,8 @@ public class DuckSoldierCard : MonoBehaviour
     public DuckSoldierInstance soldier;
     private DuckSoldierType type;
 
+    public DuckSoldierType Type => type;
+
     public void Setup(DuckSoldierInstance soldier, DuckSoldierType type)
     {
         this.soldier = soldier;
@@ -25,7 +27,12 @@ public class DuckSoldierCard : MonoBehaviour
     {
         if (soldier == null || type == null) return;
 
-        if (portraitImage != null) portraitImage.sprite = type.portrait;
+        if (portraitImage != null)
+        {
+            portraitImage.sprite = type.portrait;
+            portraitImage.enabled = type.portrait != null; // no white square while the art is missing
+        }
+
         if (nameText != null) nameText.text = type.soldierName;
         if (levelText != null) levelText.text = $"Lv. {soldier.level}";
 
