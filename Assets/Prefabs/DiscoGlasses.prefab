@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4821533208131023315
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6378687726774711796}
+  m_Layer: 0
+  m_Name: Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6378687726774711796
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4821533208131023315}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071068}
+  m_LocalPosition: {x: -0.001196959, y: -5.4143033, z: -1.3476983}
+  m_LocalScale: {x: 1.25, y: 1.25, z: 1.25}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1475222719769765985}
+  m_Father: {fileID: 4982181967537657563}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7920810650519930299
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4982181967537657563}
+  m_Layer: 0
+  m_Name: DiscoGlasses
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4982181967537657563
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7920810650519930299}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6378687726774711796}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1437688703115530122
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6378687726774711796}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.4088006
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 4.2606173
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.011099343
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7083426
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.021671992
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.70519274
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.022005286
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+      propertyPath: m_Name
+      value: Disco_briller
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+--- !u!4 &1475222719769765985 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 621ed9dd88ca4fe4f9f390d3354d2556, type: 3}
+  m_PrefabInstance: {fileID: 1437688703115530122}
+  m_PrefabAsset: {fileID: 0}
