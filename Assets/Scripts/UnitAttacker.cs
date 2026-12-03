@@ -17,6 +17,7 @@ public class UnitAttacker : MonoBehaviour
     private IDamageable targetDamageable;
     private float attackTimer;
     private float damageCarry;
+    private float speedMultiplier = 1f;
 
     // Fully qualified because "using System;" would make Random ambiguous (System.Random vs UnityEngine.Random).
     public event System.Action Attacked; // hook animations, sounds and VFX onto this
@@ -60,7 +61,7 @@ public class UnitAttacker : MonoBehaviour
             return;
         }
 
-        attackTimer = attackInterval;
+        attackTimer = attackInterval / speedMultiplier;
         targetDamageable.TakeDamage(NextHitDamage());
         OnAttacked();
     }
@@ -68,6 +69,12 @@ public class UnitAttacker : MonoBehaviour
     public void SetDamage(float value)
     {
         damage = Mathf.Max(0f, value);
+    }
+
+    /// <summary>1.1 = 10% more attacks per second.</summary>
+    public void SetSpeedMultiplier(float value)
+    {
+        speedMultiplier = Mathf.Max(0.1f, value);
     }
 
     // Health is in whole numbers, so the fraction is saved up for the next hits:

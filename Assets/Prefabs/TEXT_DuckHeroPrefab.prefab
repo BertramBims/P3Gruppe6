@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3646952470775891089}
   - component: {fileID: 2806589609436964220}
   - component: {fileID: 5521337645716668016}
+  - component: {fileID: 6808628371975740348}
   m_Layer: 7
   m_Name: TEXT_DuckHeroPrefab
   m_TagString: Untagged
@@ -126,6 +127,50 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 5, y: 5, z: 5}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &6808628371975740348
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 895825530215495600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb7060fe231c11a4d97d93bcf9141ed5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HeroHat
+  hatSocket: {fileID: 5032765002673751399}
+--- !u!1 &6934495140384287351
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5032765002673751399}
+  m_Layer: 0
+  m_Name: HatSocket
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5032765002673751399
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6934495140384287351}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.26314113, y: 0.6563139, z: 0.26460424, w: 0.65573895}
+  m_LocalPosition: {x: -0.006087494, y: 0.014824102, z: 0.000099392375}
+  m_LocalScale: {x: 0.0049999994, y: 0.0049999994, z: 0.0049999994}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8537167162523953853}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &9065570823069332059
 GameObject:
   m_ObjectHideFlags: 0
@@ -333,7 +378,10 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 56c80021f073f87488fd2ed86563f71e, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -3778948995375942958, guid: f824d57e81bf38343bfbf54aabd4e2ae, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5032765002673751399}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f824d57e81bf38343bfbf54aabd4e2ae, type: 3}
       insertIndex: -1
@@ -369,5 +417,10 @@ Animator:
 --- !u!4 &4215049125876465540 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f824d57e81bf38343bfbf54aabd4e2ae, type: 3}
+  m_PrefabInstance: {fileID: 4464304887761639535}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8537167162523953853 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -3778948995375942958, guid: f824d57e81bf38343bfbf54aabd4e2ae, type: 3}
   m_PrefabInstance: {fileID: 4464304887761639535}
   m_PrefabAsset: {fileID: 0}

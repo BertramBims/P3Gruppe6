@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -12,6 +13,30 @@ public class UnlockGoalView : MonoBehaviour
 
     [Tooltip("Optional. Names what was unlocked this session.")]
     [SerializeField] private TMP_Text unlockedText;
+
+    [Tooltip("On: always shows the current goal, e.g. in the main menu. Off: another script calls Show.")]
+    [SerializeField] private bool updatesItself;
+
+    private void Start()
+    {
+        if (!updatesItself) return;
+
+        DuckArmyManager.Instance.Progress.Changed += ShowCurrent;
+        ShowCurrent();
+    }
+
+    private void OnDestroy()
+    {
+        if (updatesItself && DuckArmyManager.Instance != null)
+        {
+            DuckArmyManager.Instance.Progress.Changed -= ShowCurrent;
+        }
+    }
+
+    private void ShowCurrent()
+    {
+        Show(DuckArmyManager.Instance.Progress, Array.Empty<string>());
+    }
 
     public void Show(PlayerProgress progress, IReadOnlyList<string> newlyUnlocked)
     {
@@ -32,11 +57,8 @@ public class UnlockGoalView : MonoBehaviour
             return;
         }
 
-        int minutes = Mathf.FloorToInt(progress.GetSeconds(goal) / 60f);
-        int needed = Mathf.CeilToInt(goal.SecondsToUnlock / 60f);
-
         titleText.text = "Next unlock: " + goal.DisplayName;
-        progressText.text = $"{minutes} / {needed} focused minutes";
+        progressText.text = progress.GetMinutesText(goal);
         progressFill.fillAmount = progress.GetFraction(goal);
     }
 }

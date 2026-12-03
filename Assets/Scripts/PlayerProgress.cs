@@ -35,6 +35,13 @@ public class PlayerProgress
         }
     }
 
+    /// <summary>What to multiply a stat with: 1.1 if the hat gives 10% more of it, otherwise 1.</summary>
+    public float GetHatMultiplier(HatBonus bonus)
+    {
+        HatType hat = EquippedHat;
+        return hat != null && hat.Bonus == bonus ? 1f + hat.BonusAmount : 1f;
+    }
+
     public bool IsUnlocked(UnlockableItem item)
     {
         return item.OwnedFromStart || data.unlockedIds.Contains(item.Id);
@@ -53,6 +60,14 @@ public class PlayerProgress
     public float GetFraction(UnlockableItem item)
     {
         return Math.Min(1f, GetSeconds(item) / item.SecondsToUnlock);
+    }
+
+    /// <summary>For the UI, e.g. "5 / 90 focused minutes".</summary>
+    public string GetMinutesText(UnlockableItem item)
+    {
+        int minutes = (int)(GetSeconds(item) / 60f);
+        int needed = (int)Math.Ceiling(item.SecondsToUnlock / 60f);
+        return $"{minutes} / {needed} focused minutes";
     }
 
     /// <summary>Switches goal. The old goal keeps the progress it already had.</summary>

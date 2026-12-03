@@ -14,6 +14,7 @@ public class PlayerHorde : MonoBehaviour
 
     private List<Player> players = new List<Player>(MaxPoolSize);
     private PlayerHero hero;
+    private float heroBaseDamage;
 
     void Awake()
     {
@@ -24,6 +25,11 @@ public class PlayerHorde : MonoBehaviour
     // In Start, because the army manager loads the duck levels in its Awake.
     private void Start()
     {
+        if (hero != null && hero.TryGetComponent(out UnitAttacker heroAttacker))
+        {
+            heroBaseDamage = heroAttacker.Damage;
+        }
+
         ConfigureAttackers();
 
         if (DuckArmyManager.Instance != null)
@@ -120,12 +126,14 @@ public class PlayerHorde : MonoBehaviour
     }
 
     /// <summary>
-    /// Gives every duck its own per-hit damage: its PlayerType damage times the hero and level multipliers.
-    /// Call this again if the hero or the duck types change mid-battle.
+    /// Gives every duck its own per-hit damage: its PlayerType damage times the hero, level and hat multipliers.
+    /// The hat also speeds up the whole army, hero included.
+    /// Call this again if the hero, the hat or the duck types change mid-battle.
     /// </summary>
     public void ConfigureAttackers()
     {
-        float multiplier = GetHeroMultiplier();
+        float hatDamage = GetHatMultiplier(HatBonus.Damage);
+        float multiplier = GetHeroMultiplier() * hatDamage;
 
         foreach (Player player in players)
         {
@@ -138,7 +146,26 @@ public class PlayerHorde : MonoBehaviour
             {
                 attacker.SetDamage(player.playerType.damage * multiplier * GetLevelMultiplier(player));
             }
+
+            ApplyHatSpeed(player);
         }
+
+        if (hero != null)
+        {
+            if (hero.TryGetComponent(out UnitAttacker heroAttacker)) heroAttacker.SetDamage(heroBaseDamage * hatDamage);
+            ApplyHatSpeed(hero);
+        }
+    }
+
+    private static void ApplyHatSpeed(Component duck)
+    {
+        if (duck.TryGetComponent(out UnitAttacker attacker)) attacker.SetSpeedMultiplier(GetHatMultiplier(HatBonus.AttackSpeed));
+        if (duck.TryGetComponent(out HordeUnit unit)) unit.SetSpeedMultiplier(GetHatMultiplier(HatBonus.MoveSpeed));
+    }
+
+    private static float GetHatMultiplier(HatBonus bonus)
+    {
+        return DuckArmyManager.Instance != null ? DuckArmyManager.Instance.Progress.GetHatMultiplier(bonus) : 1f;
     }
 
     private static float GetLevelMultiplier(Player player)

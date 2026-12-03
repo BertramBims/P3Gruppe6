@@ -18,3 +18,6 @@ MonoBehaviour:
   prefab: {fileID: 6166672562725556769, guid: 4a733f8ca47e85745ac84227c1191e2c, type: 3}
   bonus: 2
   bonusAmount: 0.15
+  fitPosition: {x: 0, y: -0.65, z: 0}
+  fitRotation: {x: 0, y: 0, z: 0}
+  fitScale: 1.4

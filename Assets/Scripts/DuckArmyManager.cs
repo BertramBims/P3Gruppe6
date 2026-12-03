@@ -119,6 +119,18 @@ public class DuckArmyManager : MonoBehaviour
         Save();
     }
 
+    /// <summary>Picks what focused time is spent on, and saves the choice.</summary>
+    public void SetGoal(UnlockableItem item)
+    {
+        if (Progress.TrySetGoal(item)) Save();
+    }
+
+    /// <summary>Puts a hat on the hero, or takes it off with null, and saves the choice.</summary>
+    public void EquipHat(HatType hat)
+    {
+        if (Progress.TryEquipHat(hat)) Save();
+    }
+
     public void Save()
     {
         data.soldiers = ownedSoldiers;

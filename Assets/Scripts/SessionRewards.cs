@@ -25,6 +25,7 @@ public class SessionRewards : MonoBehaviour
     public GameObject _sessionFinishedMenu;
 
     private SetupMenu _setupMenu;
+    private float xpCarry;
 
     [Header("Timeline overview")]
     [SerializeField] private SessionTimeline _timeline;
@@ -62,8 +63,13 @@ public class SessionRewards : MonoBehaviour
         GrantRemainingRewards();
     }
 
-    public void AddXP(int amount)
+    public void AddXP(int baseAmount)
     {
+        // XP is in whole numbers, so the fraction from the hat bonus is saved up for the next crabs.
+        xpCarry += baseAmount * DuckArmyManager.Instance.Progress.GetHatMultiplier(HatBonus.XP);
+        int amount = Mathf.FloorToInt(xpCarry + 0.001f);
+        xpCarry -= amount;
+
         DuckSoldierInstance soldier = DuckArmyManager.Instance.ownedSoldiers[0];
         int index = pendingGrants.FindIndex(grant => grant.soldier == soldier);
 

@@ -37,6 +37,7 @@ public class HordeUnit : MonoBehaviour
     private NavMeshAgent agent;
     private HordeUnit target;
     private float retargetTimer;
+    private float baseSpeed;
 
     // Fully qualified because "using System;" would make Random ambiguous.
     public event System.Action<HordeUnit> TargetChanged;
@@ -54,6 +55,7 @@ public class HordeUnit : MonoBehaviour
         // We rotate the unit ourselves (yaw only) so it never tips over.
         agent.updateRotation = false;
         agent.stoppingDistance = attackRange;
+        baseSpeed = agent.speed;
         agent.avoidancePriority = Random.Range(avoidancePriorityRange.x, avoidancePriorityRange.y + 1);
     }
 
@@ -131,6 +133,12 @@ public class HordeUnit : MonoBehaviour
             transform.position = position;
             Debug.LogWarning($"{name}: Couldn't find the NavMesh within {spawnSnapDistance} units. Is the terrain baked?", this);
         }
+    }
+
+    /// <summary>1.1 = walks 10% faster than the speed set on the NavMeshAgent.</summary>
+    public void SetSpeedMultiplier(float value)
+    {
+        agent.speed = baseSpeed * value;
     }
 
     private void Freeze()

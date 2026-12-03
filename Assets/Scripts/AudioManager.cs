@@ -20,7 +20,8 @@ public class AudioManager : MonoBehaviour
     {
         if (_instance != null & _instance != this)
         {
-            Destroy(gameObject);
+            // Only this script: the buttons in this scene play their sounds through our AudioSource.
+            Destroy(this);
             return;
         }
         _instance = this;
