@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 2759712470366260090}
   - component: {fileID: 8660283923576517860}
   - component: {fileID: 3352457532976935385}
+  - component: {fileID: 6592846838859612226}
   m_Layer: 7
   m_Name: SuperDuckPrefab
   m_TagString: Untagged
@@ -88,6 +89,7 @@ MonoBehaviour:
   team: 0
   retargetInterval: 0.25
   attackRange: 7
+  chargeMultiplier: 2.5
   turnSpeed: 540
   facingSpeedThreshold: 0.1
   spawnSnapDistance: 3
@@ -127,6 +129,26 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 1.2
   m_Center: {x: 0, y: 2, z: 0}
+--- !u!114 &6592846838859612226
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55448575811381988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 105b4f6ebdf07634bbf8e90364d4a984, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DuckKnockout
+  model: {fileID: 0}
+  downRotation: {x: -90, y: 0, z: 0}
+  knockDistance: 2.5
+  hopHeight: 1.5
+  fallDuration: 0.5
+  rockAngle: 8
+  rockSpeed: 3
+  getUpDuration: 0.4
 --- !u!1 &4716541387625666753
 GameObject:
   m_ObjectHideFlags: 0

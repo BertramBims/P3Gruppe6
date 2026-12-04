@@ -72,7 +72,7 @@ public class BattleCamera : MonoBehaviour
             return;
         }
 
-        Vector3 duckCentre = GetCentre(ducks);
+        Vector3 duckCentre = UnitRegistry.GetCentre(Team.Ducks);
         UpdateTargetYaw(duckCentre);
 
         if (!hasFocus)
@@ -104,7 +104,7 @@ public class BattleCamera : MonoBehaviour
             return;
         }
 
-        Vector3 toCrabs = GetCentre(crabs) - duckCentre;
+        Vector3 toCrabs = UnitRegistry.GetCentre(Team.Crabs) - duckCentre;
         toCrabs.y = 0f;
 
         // In a brawl the crabs are all around the ducks, so this direction would jump about.
@@ -151,17 +151,5 @@ public class BattleCamera : MonoBehaviour
         Vector3 lookAt = focusPoint + (forward * lookAhead);
 
         transform.SetPositionAndRotation(position, Quaternion.LookRotation(lookAt - position, Vector3.up));
-    }
-
-    private static Vector3 GetCentre(IReadOnlyList<HordeUnit> units)
-    {
-        Vector3 sum = Vector3.zero;
-
-        for (int i = 0; i < units.Count; i++)
-        {
-            sum += units[i].transform.position;
-        }
-
-        return sum / units.Count;
     }
 }

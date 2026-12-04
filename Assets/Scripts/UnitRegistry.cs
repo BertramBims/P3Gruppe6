@@ -59,6 +59,20 @@ public static class UnitRegistry
         return GetList(team);
     }
 
+    /// <summary>The middle of a team. Returns zero if the team has no active units.</summary>
+    public static Vector3 GetCentre(Team team)
+    {
+        List<HordeUnit> units = GetList(team);
+        Vector3 sum = Vector3.zero;
+
+        for (int i = 0; i < units.Count; i++)
+        {
+            sum += units[i].transform.position;
+        }
+
+        return units.Count > 0 ? sum / units.Count : Vector3.zero;
+    }
+
     public static HordeUnit FindNearestEnemy(HordeUnit seeker)
     {
         List<HordeUnit> opponents = GetList(GetOpposingTeam(seeker.Team));

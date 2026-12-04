@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Runs the battle: a countdown that only ticks while the player is focused,
-/// a pause while they're distracted, and a fresh crab horde when one is beaten.
+/// the crabs pushing back while they're distracted, and a fresh crab horde when one is beaten.
 /// It no longer deals damage itself; the ducks do that through UnitAttacker.
 /// </summary>
 public class CombatManager : MonoBehaviour
@@ -21,10 +21,10 @@ public class CombatManager : MonoBehaviour
     [SerializeField, Min(0f)] private float respawnDelay = 2f;
 
     [Header("Focus")]
-    [Tooltip("The battle pauses when DistractionScore goes ABOVE this.")]
+    [Tooltip("The crabs push back when DistractionScore goes ABOVE this.")]
     [SerializeField, Range(0f, 1f)] private float distractedThreshold = 0.35f;
 
-    [Tooltip("The battle resumes when DistractionScore drops BELOW this. Keep it a little under the distracted threshold.")]
+    [Tooltip("The ducks fight again when DistractionScore drops BELOW this. Keep it a little under the distracted threshold.")]
     [SerializeField, Range(0f, 1f)] private float focusedThreshold = 0.3f;
 
     private float remainingTime;
@@ -46,8 +46,11 @@ public class CombatManager : MonoBehaviour
 
         if (procrastinationMonitor == null)
         {
-            Debug.LogWarning("CombatManager: No ProcrastinationMonitor assigned. The battle will never pause.", this);
+            Debug.LogWarning("CombatManager: No ProcrastinationMonitor assigned. The crabs will never push back.", this);
         }
+
+        // It's static, so it still has the phase the previous battle ended in.
+        BattleState.SetPhase(BattlePhase.Fighting);
     }
 
     private void OnEnable()
@@ -79,7 +82,7 @@ public class CombatManager : MonoBehaviour
         }
 
         UpdateFocus();
-        BattleState.SetPaused(isDistracted);
+        BattleState.SetPhase(isDistracted ? BattlePhase.PushedBack : BattlePhase.Fighting);
 
         // Same rule as the old loop: the clock only runs while the player is focused.
         if (isDistracted)
@@ -106,7 +109,7 @@ public class CombatManager : MonoBehaviour
         remainingTime = combatDuration;
         isDistracted = false;
         isRunning = true;
-        BattleState.SetPaused(false);
+        BattleState.SetPhase(BattlePhase.Fighting);
 
         // A break can start just after a horde was beaten, which cancels the new one. Bring it now instead.
         if (enemyHorde != null && enemyHorde.IsDefeated())
@@ -121,7 +124,7 @@ public class CombatManager : MonoBehaviour
         isRunning = false;
         isDistracted = false;
         StopAllCoroutines();
-        BattleState.SetPaused(true);
+        BattleState.SetPhase(BattlePhase.Paused);
     }
 
     private void UpdateFocus()
@@ -135,7 +138,7 @@ public class CombatManager : MonoBehaviour
         float score = procrastinationMonitor.DistractionScore;
 
         // Two thresholds instead of one: a score hovering around 0.35 would otherwise
-        // pause and unpause the battle several times a second.
+        // switch the battle back and forth several times a second.
         isDistracted = isDistracted
             ? score > focusedThreshold
             : score > distractedThreshold;
@@ -148,7 +151,7 @@ public class CombatManager : MonoBehaviour
         StopAllCoroutines();
 
         // Freeze everyone in place for the end screen.
-        BattleState.SetPaused(true);
+        BattleState.SetPhase(BattlePhase.Paused);
 
         Debug.Log("Combat finished!");
         CombatFinished?.Invoke();

@@ -21,6 +21,12 @@ public class HordeUnit : MonoBehaviour
     [Tooltip("Distance at which the unit stops walking and counts as 'in combat'.")]
     [SerializeField, Min(0f)] private float attackRange = 1.2f;
 
+    [Tooltip("Crabs run this many times faster while the player is distracted.")]
+    [SerializeField, Min(1f)] private float chargeMultiplier = 2.5f;
+
+    [Tooltip("A charging crab stops running this close to its target, in metres.")]
+    [SerializeField, Min(0f)] private float chargeStopDistance = 12f;
+
     [Tooltip("How fast the unit turns, in degrees per second.")]
     [SerializeField, Min(0f)] private float turnSpeed = 540f;
 
@@ -38,6 +44,9 @@ public class HordeUnit : MonoBehaviour
     private HordeUnit target;
     private float retargetTimer;
     private float baseSpeed;
+    private float speedMultiplier = 1f;
+    private Vector3 holdPosition;
+    private bool isHolding;
 
     // Fully qualified because "using System;" would make Random ambiguous.
     public event System.Action<HordeUnit> TargetChanged;
@@ -46,6 +55,7 @@ public class HordeUnit : MonoBehaviour
     public HordeUnit Target => target;
     public bool HasTarget => IsTargetValid();
     public bool IsInRange => IsTargetValid() && IsWithinAttackRange();
+    public float DistanceToTarget => IsTargetValid() ? GetFlatOffsetToTarget().magnitude : float.PositiveInfinity;
     public float CurrentSpeed => agent != null ? agent.velocity.magnitude : 0f;
 
     private void Awake()
@@ -89,16 +99,26 @@ public class HordeUnit : MonoBehaviour
             return;
         }
 
+        UpdateHold();
+
         if (BattleState.IsPaused)
         {
             Freeze();
             return;
         }
 
-        if (agent.isStopped)
+        if (isHolding || (BattleState.IsPushedBack && IsInRange))
+        {
+            // The ducks stand their ground but still face the crabs.
+            // A crab that has reached a duck stops, and follows when the duck is driven back.
+            Freeze();
+        }
+        else if (agent.isStopped)
         {
             agent.isStopped = false;
         }
+
+        UpdateSpeed();
 
         retargetTimer -= Time.deltaTime;
 
@@ -138,7 +158,43 @@ public class HordeUnit : MonoBehaviour
     /// <summary>1.1 = walks 10% faster than the speed set on the NavMeshAgent.</summary>
     public void SetSpeedMultiplier(float value)
     {
-        agent.speed = baseSpeed * value;
+        speedMultiplier = value;
+    }
+
+    /// <summary>Moves a duck that is holding its position, without leaving the NavMesh.</summary>
+    public void Push(Vector3 offset)
+    {
+        if (isHolding && agent.isOnNavMesh)
+        {
+            agent.Move(offset);
+            holdPosition = agent.nextPosition;
+        }
+    }
+
+    // Agents shove each other when they overlap, so a whole crab horde would slide the ducks away.
+    // Putting the duck back every frame means that only Push can move it.
+    private void UpdateHold()
+    {
+        bool wasHolding = isHolding;
+        isHolding = team == Team.Ducks && BattleState.IsPushedBack;
+
+        if (!isHolding)
+        {
+            return;
+        }
+
+        if (!wasHolding)
+        {
+            holdPosition = agent.nextPosition;
+        }
+
+        agent.nextPosition = holdPosition;
+    }
+
+    private void UpdateSpeed()
+    {
+        bool isCharging = team == Team.Crabs && BattleState.IsPushedBack && DistanceToTarget > chargeStopDistance;
+        agent.speed = baseSpeed * speedMultiplier * (isCharging ? chargeMultiplier : 1f);
     }
 
     private void Freeze()
@@ -227,11 +283,15 @@ public class HordeUnit : MonoBehaviour
 
     private bool IsWithinAttackRange()
     {
-        Vector3 offset = target.transform.position - transform.position;
-        offset.y = 0f;
-
         // Small buffer, because avoidance often parks agents just outside stoppingDistance.
         float range = attackRange + agent.radius;
-        return offset.sqrMagnitude <= range * range;
+        return GetFlatOffsetToTarget().sqrMagnitude <= range * range;
+    }
+
+    private Vector3 GetFlatOffsetToTarget()
+    {
+        Vector3 offset = target.transform.position - transform.position;
+        offset.y = 0f;
+        return offset;
     }
 }
