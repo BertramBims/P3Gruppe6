@@ -68,7 +68,8 @@ public class SessionRewards : MonoBehaviour
     }
 
     // Every duck type in the army gets all of the XP, so bringing more types never costs levels.
-    public void AddXP(int baseAmount)
+    // Returns the XP each type got, with the hat bonus.
+    public int AddXP(int baseAmount)
     {
         // XP is in whole numbers, so the fraction from the hat bonus is saved up for the next crabs.
         xpCarry += baseAmount * DuckArmyManager.Instance.Progress.GetHatMultiplier(HatBonus.XP);
@@ -79,6 +80,8 @@ public class SessionRewards : MonoBehaviour
         {
             AddPendingXP(soldier, amount);
         }
+
+        return amount;
     }
 
     private void AddPendingXP(DuckSoldierInstance soldier, int amount)

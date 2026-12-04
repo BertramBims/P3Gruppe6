@@ -114,7 +114,7 @@ public class CombatManager : MonoBehaviour
         // A break can start just after a horde was beaten, which cancels the new one. Bring it now instead.
         if (enemyHorde != null && enemyHorde.IsDefeated())
         {
-            enemyHorde.Respawn();
+            enemyHorde.SpawnNextHorde();
         }
     }
 
@@ -161,17 +161,17 @@ public class CombatManager : MonoBehaviour
     {
         if (isRunning)
         {
-            StartCoroutine(RespawnHordeAfterDelay());
+            StartCoroutine(SpawnHordeAfterDelay());
         }
     }
 
-    private IEnumerator RespawnHordeAfterDelay()
+    private IEnumerator SpawnHordeAfterDelay()
     {
         yield return new WaitForSeconds(respawnDelay);
 
         if (isRunning)
         {
-            enemyHorde.Respawn();
+            enemyHorde.SpawnNextHorde();
         }
     }
 }

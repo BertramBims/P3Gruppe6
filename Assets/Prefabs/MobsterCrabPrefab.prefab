@@ -50,7 +50,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 262bd4c355429b6479eb2707a6e5afa7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  enemyType: {fileID: 11400000, guid: 2ab4de97085bf324298345a34d9f3764, type: 2}
+  enemyType: {fileID: 11400000, guid: 98a2aeabf62b3794baf5c5f5f3c3b829, type: 2}
 --- !u!195 &9211207462829776754
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -61,7 +61,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 4
-  m_Speed: 3.5
+  m_Speed: 3.2
   m_Acceleration: 8
   avoidancePriority: 50
   m_AngularSpeed: 120
@@ -88,6 +88,8 @@ MonoBehaviour:
   team: 1
   retargetInterval: 0.25
   attackRange: 1.2
+  chargeMultiplier: 2.5
+  chargeStopDistance: 12
   turnSpeed: 540
   facingSpeedThreshold: 0.1
   spawnSnapDistance: 3

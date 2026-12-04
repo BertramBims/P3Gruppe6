@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 7674396129647536003}
   - component: {fileID: 5743331758877054566}
   - component: {fileID: 2565181407649701478}
+  - component: {fileID: 7268158183350515204}
   m_Layer: 7
   m_Name: BossCrabPrefab
   m_TagString: Untagged
@@ -50,7 +51,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 262bd4c355429b6479eb2707a6e5afa7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  enemyType: {fileID: 11400000, guid: 2ab4de97085bf324298345a34d9f3764, type: 2}
+  enemyType: {fileID: 11400000, guid: 8e14bdee4715abc4b9cad6a1c8495828, type: 2}
 --- !u!195 &9211207462829776754
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -61,7 +62,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 2.5
-  m_Speed: 3.5
+  m_Speed: 3
   m_Acceleration: 8
   avoidancePriority: 50
   m_AngularSpeed: 120
@@ -87,7 +88,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HordeUnit
   team: 1
   retargetInterval: 0.25
-  attackRange: 9.5
+  attackRange: 3
+  chargeMultiplier: 2.5
+  chargeStopDistance: 12
   turnSpeed: 540
   facingSpeedThreshold: 0.1
   spawnSnapDistance: 3
@@ -138,13 +141,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45b396cc2229c3f4990a55244497d482, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitFeedback
-  flashColor: {r: 3, g: 1.2, b: 1.2, a: 1}
+  flashColor: {r: 0.9, g: 0.25, b: 0.2, a: 1}
   flashDuration: 0.18
-  punchScale: 0.18
+  punchScale: 0.03
   showDamageNumber: 1
   numberColor: {r: 1, g: 0.9, b: 0.3, a: 1}
   numberSize: 5
   numberHeight: 4
+--- !u!114 &7268158183350515204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55448575811381988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e7bc38799fc6314381a9cbd84f3e712, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossCrab
+  model: {fileID: 0}
+  slamInterval: 7
+  slamRadius: 13
+  maxKnockouts: 3
+  cameraShake: 0.6
+  jumpHeight: 4
+  riseDuration: 0.7
+  dropDuration: 0.15
 --- !u!1 &635723832907852556
 GameObject:
   m_ObjectHideFlags: 0

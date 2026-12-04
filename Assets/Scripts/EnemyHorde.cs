@@ -1,222 +1,304 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary>
-/// Spawns a pool of crabs that stands in for a bigger horde.
-/// Every crab has its own UnitHealth. When one dies it's disabled, and if the horde
-/// still has crabs in reserve, it comes back as a reinforcement after a short delay.
-/// HordeUnit makes the returning crab pick the nearest duck automatically.
+/// Spawns the crab hordes of a level, one after the other. CombatManager asks for the next one.
+/// A horde can be bigger than what fits on the beach at once: the rest come as reinforcements.
+/// Crabs are never destroyed. A dead one is disabled and used again for the next crab of its kind.
 /// </summary>
 public class EnemyHorde : MonoBehaviour
 {
-    private const int MaxPoolSize = 25;
+    private const int MaxActiveCrabs = 25;
 
-    [Header("Spawning")]
+    // The spawn points float above the terrain, so the search for the ground has to reach far.
+    private const float GroundSearchDistance = 30f;
+
+    [Header("Hordes")]
+    [SerializeField] private LevelType level;
+
+    [Tooltip("Only used in test scenes without a Level.")]
     [SerializeField] private GameObject crabCapsulePrefab;
+
+    [Tooltip("Only used in test scenes without a Level.")]
+    [SerializeField, Min(1)] private int hordeSize = 25;
+
+    [Header("Formation")]
     [SerializeField, Min(1)] private int gridColumns = 5;
     [SerializeField, Min(0f)] private float spacing = 1.5f;
-    [Tooltip("Total crabs in the horde. Only MaxPoolSize of them exist at once.")]
-    [SerializeField, Min(1)] private int hordeSize = 100;
 
     [Header("Reinforcements")]
-    [Tooltip("Seconds before a dead crab comes back as a reinforcement.")]
+    [Tooltip("Seconds before a dead crab is replaced, if the horde has more than 25 crabs.")]
     [SerializeField, Min(0f)] private float reinforcementDelay = 1.5f;
 
-    [Tooltip("Used in order: 1, 2, 3 … then back to 1. A full respawn puts the whole horde in formation at the next point; single reinforcements (Horde Size > 25) each take the next point. Empty = around this object.")]
+    [Tooltip("Used in order: 1, 2, 3 ... then back to 1. Every new horde appears at the next point, and so does every reinforcement. Empty = around this object.")]
     [SerializeField] private Transform[] spawnPoints;
 
-    [Tooltip("Random spread around a spawn point, so crabs that land on the same point don't stack.")]
+    [Tooltip("Random spread around a spawn point, so reinforcements that land on the same point don't stack.")]
     [SerializeField, Min(0f)] private float spawnScatterRadius = 1.5f;
 
     [Header("Rewards")]
     [Tooltip("Found automatically if left empty.")]
     [SerializeField] private SessionRewards sessionRewards;
 
-    private readonly List<CrabSlot> crabs = new List<CrabSlot>(MaxPoolSize);
+    private readonly Dictionary<UnitHealth, Crab> crabs = new Dictionary<UnitHealth, Crab>();
+    private readonly Dictionary<GameObject, Stack<Crab>> freeCrabs = new Dictionary<GameObject, Stack<Crab>>();
+    private readonly List<GameObject> lineup = new List<GameObject>(MaxActiveCrabs);
+    private readonly Queue<GameObject> reinforcements = new Queue<GameObject>();
 
+    private int totalCrabs;
     private int deathCount;
-    private int spawnedCount;
     private int nextSpawnPointIndex;
+    private float strength = 1f;
 
+    public event System.Action Spawned;
     public event System.Action Defeated;
+    public event System.Action<int> BossDefeated; // the XP it gave
 
-    public int HordeSize => hordeSize;
-    public int RemainingCrabs => hordeSize - deathCount;
+    /// <summary>1 for the first horde of the session.</summary>
+    public int HordeNumber { get; private set; }
+
+    /// <summary>0 = the boss is in this horde. -1 = there is no boss in this level.</summary>
+    public int HordesUntilBoss { get; private set; } = -1;
+
+    /// <summary>Null when there is no boss on the beach.</summary>
+    public UnitHealth Boss { get; private set; }
+
+    public int RemainingCrabs => totalCrabs - deathCount;
 
     private void Awake()
     {
         if (sessionRewards == null)
         {
-            // Done once at startup, instead of GameObject.Find("Canvas") on every death.
+            // Done once at startup, instead of on every death.
             sessionRewards = FindFirstObjectByType<SessionRewards>();
         }
 
-        BuildHorde();
-        deathCount = 0;
-        spawnedCount = crabs.Count;
+        // The first horde starts at this object, the next ones at the spawn points.
+        SpawnHorde(transform);
     }
 
     private void OnDestroy()
     {
-        foreach (CrabSlot slot in crabs)
+        foreach (UnitHealth health in crabs.Keys)
         {
-            if (slot.Health != null)
+            if (health != null)
             {
-                slot.Health.Died -= HandleCrabDied;
+                health.Died -= HandleCrabDied;
             }
         }
     }
 
     public bool IsDefeated()
     {
-        return deathCount >= hordeSize;
+        return deathCount >= totalCrabs;
     }
 
-    /// <summary>
-    /// Legacy entry point for anything that still damages "the horde" as a whole
-    /// (e.g. a hero ability). Hits the first living crab.
-    /// </summary>
-    public void TakeDamage(int damage)
+    public void SpawnNextHorde()
     {
-        foreach (CrabSlot slot in crabs)
-        {
-            if (slot.GameObject.activeInHierarchy && slot.Health.IsAlive)
-            {
-                slot.Health.TakeDamage(damage);
-                return;
-            }
-        }
+        SpawnHorde(GetNextSpawnPoint());
     }
 
-    public void Respawn()
+    private void SpawnHorde(Transform origin)
     {
         StopAllCoroutines();
+        HordeNumber++;
         deathCount = 0;
-        spawnedCount = crabs.Count;
+        Boss = null;
 
-        // The whole new horde appears in grid formation around the next spawn point.
-        // The cycle index is NOT reset here, so each respawn moves on to the next point.
-        Transform spawnPoint = GetNextSpawnPoint();
-        Transform origin = spawnPoint != null ? spawnPoint : transform;
+        RemoveLivingCrabs();
+        FillLineup();
+        totalCrabs = lineup.Count;
+        reinforcements.Clear();
 
-        foreach (CrabSlot slot in crabs)
+        int firstWave = Mathf.Min(MaxActiveCrabs, lineup.Count);
+        List<Vector3> places = GetFormation(firstWave);
+
+        for (int i = 0; i < lineup.Count; i++)
         {
-            ActivateAt(slot, origin.TransformPoint(slot.LocalSlot));
-        }
-
-        Debug.Log("Enemy Horde respawned!");
-    }
-
-    private void BuildHorde()
-    {
-        crabs.Clear();
-
-        if (crabCapsulePrefab == null)
-        {
-            Debug.LogWarning("EnemyHorde: No CrabCapsule prefab assigned.", this);
-            return;
-        }
-
-        int poolSize = Mathf.Min(MaxPoolSize, hordeSize);
-        int rowCount = Mathf.CeilToInt(poolSize / (float)gridColumns);
-        float offsetX = (gridColumns - 1) * spacing * 0.5f;
-        float offsetZ = (rowCount - 1) * spacing * 0.5f;
-
-        for (int i = 0; i < poolSize; i++)
-        {
-            GameObject crabObject = Instantiate(crabCapsulePrefab, transform);
-
-            int column = i % gridColumns;
-            int row = i / gridColumns;
-            Vector3 localSlot = new Vector3((column * spacing) - offsetX, 0f, (row * spacing) - offsetZ);
-            crabObject.transform.SetLocalPositionAndRotation(localSlot, Quaternion.identity);
-
-            CrabSlot slot = new CrabSlot(
-                crabObject,
-                GetOrAddComponent<Enemy>(crabObject),
-                GetOrAddComponent<UnitHealth>(crabObject),
-                crabObject.GetComponent<HordeUnit>(),
-                localSlot);
-
-            EnemyType enemyType = slot.Enemy.enemyType;
-
-            if (enemyType != null)
+            if (i < firstWave)
             {
-                slot.Health.SetMaxHealth(enemyType.health);
+                SpawnCrab(lineup[i], origin.TransformPoint(places[i]));
             }
             else
             {
-                Debug.LogWarning($"EnemyHorde: {crabObject.name} has no EnemyType. Using UnitHealth's default.", crabObject);
+                reinforcements.Enqueue(lineup[i]);
             }
-
-            slot.Health.Died += HandleCrabDied;
-            crabs.Add(slot);
         }
+
+        Spawned?.Invoke();
+    }
+
+    // Normally there are none, because the next horde only comes when this one is beaten.
+    private void RemoveLivingCrabs()
+    {
+        foreach (Crab crab in crabs.Values)
+        {
+            if (crab.GameObject.activeSelf)
+            {
+                crab.GameObject.SetActive(false);
+                PutBack(crab);
+            }
+        }
+    }
+
+    /// <summary>One prefab for every crab in the current horde.</summary>
+    private void FillLineup()
+    {
+        lineup.Clear();
+
+        if (level == null)
+        {
+            AddToLineup(crabCapsulePrefab, hordeSize);
+            return;
+        }
+
+        strength = level.GetStrength(HordeNumber);
+        HordesUntilBoss = level.GetHordesUntilBoss(HordeNumber);
+
+        foreach (LevelType.CrabGroup group in level.GetHorde(HordeNumber).Groups)
+        {
+            AddToLineup(group.prefab, group.count);
+        }
+    }
+
+    private void AddToLineup(GameObject prefab, int count)
+    {
+        if (prefab == null)
+        {
+            Debug.LogWarning("EnemyHorde: A crab group has no prefab.", this);
+            return;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            lineup.Add(prefab);
+        }
+    }
+
+    // Grid places around the origin, the ones in the middle first.
+    private List<Vector3> GetFormation(int count)
+    {
+        List<Vector3> places = new List<Vector3>(count);
+        int rowCount = Mathf.CeilToInt(count / (float)gridColumns);
+        float offsetX = (gridColumns - 1) * spacing * 0.5f;
+        float offsetZ = (rowCount - 1) * spacing * 0.5f;
+
+        for (int i = 0; i < count; i++)
+        {
+            int column = i % gridColumns;
+            int row = i / gridColumns;
+            places.Add(new Vector3((column * spacing) - offsetX, 0f, (row * spacing) - offsetZ));
+        }
+
+        places.Sort((a, b) => a.sqrMagnitude.CompareTo(b.sqrMagnitude));
+        return places;
+    }
+
+    private void SpawnCrab(GameObject prefab, Vector3 position)
+    {
+        if (NavMesh.SamplePosition(position, out NavMeshHit hit, GroundSearchDistance, NavMesh.AllAreas))
+        {
+            position = hit.position;
+        }
+
+        Crab crab = TakeCrab(prefab, position);
+
+        if (crab.Type != null)
+        {
+            crab.Health.SetMaxHealth(Mathf.RoundToInt(crab.Type.health * strength));
+        }
+        else
+        {
+            crab.Health.ResetHealth();
+        }
+
+        // Moved while it's still disabled, so the NavMeshAgent wakes up in the right place.
+        crab.GameObject.transform.position = position;
+        crab.GameObject.SetActive(true);
+
+        if (crab.IsBoss)
+        {
+            Boss = crab.Health;
+        }
+    }
+
+    /// <summary>Uses a dead crab of the same kind again, or makes a new one.</summary>
+    private Crab TakeCrab(GameObject prefab, Vector3 position)
+    {
+        if (freeCrabs.TryGetValue(prefab, out Stack<Crab> free) && free.Count > 0)
+        {
+            return free.Pop();
+        }
+
+        GameObject crabObject = Instantiate(prefab, position, transform.rotation, transform);
+        Crab crab = new Crab(prefab, crabObject);
+
+        if (crab.Type == null)
+        {
+            Debug.LogWarning($"EnemyHorde: {crabObject.name} has no EnemyType. Using UnitHealth's default.", crabObject);
+        }
+
+        crab.Health.Died += HandleCrabDied;
+        crabs.Add(crab.Health, crab);
+        return crab;
     }
 
     private void HandleCrabDied(UnitHealth health)
     {
-        CrabSlot slot = FindSlot(health);
-
-        if (slot == null)
-        {
-            return;
-        }
+        Crab crab = crabs[health];
 
         deathCount++;
-        GiveRewards(slot.Enemy.enemyType);
+        int xp = GiveRewards(crab.Type);
 
         // Disabling it removes it from UnitRegistry, so the ducks retarget instantly.
-        slot.GameObject.SetActive(false);
+        crab.GameObject.SetActive(false);
+        PutBack(crab);
+
+        if (crab.IsBoss)
+        {
+            Boss = null;
+            BossDefeated?.Invoke(xp);
+        }
 
         if (IsDefeated())
         {
-            OnDefeated();
-            return;
+            Defeated?.Invoke();
         }
-
-        if (spawnedCount < hordeSize)
+        else if (reinforcements.Count > 0)
         {
-            spawnedCount++;
-            StartCoroutine(ReinforceAfterDelay(slot));
+            StartCoroutine(ReinforceAfterDelay(reinforcements.Dequeue()));
         }
     }
 
-    private IEnumerator ReinforceAfterDelay(CrabSlot slot)
+    private void PutBack(Crab crab)
+    {
+        if (!freeCrabs.TryGetValue(crab.Prefab, out Stack<Crab> free))
+        {
+            free = new Stack<Crab>();
+            freeCrabs.Add(crab.Prefab, free);
+        }
+
+        free.Push(crab);
+    }
+
+    private IEnumerator ReinforceAfterDelay(GameObject prefab)
     {
         yield return new WaitForSeconds(reinforcementDelay);
 
-        ActivateAt(slot, GetReinforcementPosition(slot));
-    }
-
-    private Vector3 GetReinforcementPosition(CrabSlot slot)
-    {
-        Transform spawnPoint = GetNextSpawnPoint();
-
-        if (spawnPoint == null)
-        {
-            // No spawn points set up: fall back to the crab's original grid slot.
-            return transform.TransformPoint(slot.LocalSlot);
-        }
-
         Vector2 scatter = Random.insideUnitCircle * spawnScatterRadius;
-        return spawnPoint.position + new Vector3(scatter.x, 0f, scatter.y);
+        SpawnCrab(prefab, GetNextSpawnPoint().position + new Vector3(scatter.x, 0f, scatter.y));
     }
 
     private Transform GetNextSpawnPoint()
     {
-        if (spawnPoints == null || spawnPoints.Length == 0)
-        {
-            return null;
-        }
-
         // Try each point at most once, skipping empty slots in the array.
         for (int attempt = 0; attempt < spawnPoints.Length; attempt++)
         {
             Transform candidate = spawnPoints[nextSpawnPointIndex];
 
-            // % wraps the index back to 0 after the last point: 0, 1, 2, 0, 1, 2 …
+            // % wraps the index back to 0 after the last point: 0, 1, 2, 0, 1, 2 ...
             nextSpawnPointIndex = (nextSpawnPointIndex + 1) % spawnPoints.Length;
 
             if (candidate != null)
@@ -225,7 +307,24 @@ public class EnemyHorde : MonoBehaviour
             }
         }
 
-        return null;
+        return transform;
+    }
+
+    /// <summary>Returns the XP that was given.</summary>
+    private int GiveRewards(EnemyType enemyType)
+    {
+        if (enemyType == null)
+        {
+            return 0;
+        }
+
+        if (Random.Range(0f, 100f) < enemyType.lootDropChance)
+        {
+            Debug.Log("Loot dropped!");
+        }
+
+        int xp = Mathf.RoundToInt(enemyType.xp * strength);
+        return sessionRewards != null ? sessionRewards.AddXP(xp) : 0;
     }
 
     // Draws the spawn points and their order in the Scene view when the horde is selected.
@@ -257,82 +356,24 @@ public class EnemyHorde : MonoBehaviour
         }
     }
 
-    private void ActivateAt(CrabSlot slot, Vector3 position)
-    {
-        slot.Health.ResetHealth();
-
-        // Move it while it's still disabled, so the NavMeshAgent wakes up in the right place...
-        slot.GameObject.transform.position = position;
-        slot.GameObject.SetActive(true);
-
-        // ...then snap it onto the NavMesh. Its target is null, so it finds the nearest duck next frame.
-        if (slot.Unit != null)
-        {
-            slot.Unit.PlaceAt(position);
-        }
-    }
-
-    private void GiveRewards(EnemyType enemyType)
-    {
-        if (enemyType == null)
-        {
-            return;
-        }
-
-        if (sessionRewards != null)
-        {
-            sessionRewards.AddXP(enemyType.xp);
-        }
-
-        if (Random.Range(0f, 100f) < enemyType.lootDropChance)
-        {
-            Debug.Log("Loot dropped!");
-        }
-    }
-
-    private CrabSlot FindSlot(UnitHealth health)
-    {
-        // Only 25 entries, and only on death, so a simple loop is fine.
-        foreach (CrabSlot slot in crabs)
-        {
-            if (slot.Health == health)
-            {
-                return slot;
-            }
-        }
-
-        return null;
-    }
-
-    private void OnDefeated()
-    {
-        Debug.Log("Enemy Horde defeated!");
-        Defeated?.Invoke();
-    }
-
-    private static T GetOrAddComponent<T>(GameObject target) where T : Component
-    {
-        return target.TryGetComponent(out T component) ? component : target.AddComponent<T>();
-    }
-
     /// <summary>
-    /// Everything the horde needs to know about one pooled crab, cached once at spawn.
+    /// Everything the horde needs to know about one crab, cached once when it's made.
     /// </summary>
-    private sealed class CrabSlot
+    private sealed class Crab
     {
-        public CrabSlot(GameObject gameObject, Enemy enemy, UnitHealth health, HordeUnit unit, Vector3 localSlot)
+        public Crab(GameObject prefab, GameObject gameObject)
         {
+            Prefab = prefab;
             GameObject = gameObject;
-            Enemy = enemy;
-            Health = health;
-            Unit = unit;
-            LocalSlot = localSlot;
+            Type = gameObject.TryGetComponent(out Enemy enemy) ? enemy.enemyType : null;
+            Health = gameObject.TryGetComponent(out UnitHealth health) ? health : gameObject.AddComponent<UnitHealth>();
+            IsBoss = gameObject.TryGetComponent(out BossCrab _);
         }
 
+        public GameObject Prefab { get; }
         public GameObject GameObject { get; }
-        public Enemy Enemy { get; }
+        public EnemyType Type { get; }
         public UnitHealth Health { get; }
-        public HordeUnit Unit { get; }
-        public Vector3 LocalSlot { get; }
+        public bool IsBoss { get; }
     }
 }

@@ -33,6 +33,9 @@ public class DuckKnockout : MonoBehaviour
     [SerializeField, Range(0f, 30f)] private float rockAngle = 8f;
     [SerializeField, Min(0f)] private float rockSpeed = 3f;
 
+    [Tooltip("A fallen duck stays down for at least this many seconds.")]
+    [SerializeField, Min(0f)] private float minimumDownTime = 2f;
+
     [Header("Getting up")]
     [SerializeField, Min(0.05f)] private float getUpDuration = 0.4f;
 
@@ -42,10 +45,11 @@ public class DuckKnockout : MonoBehaviour
     private State state = State.Standing;
     private Quaternion downPose;
     private float downLift;
+    private float downTimer;
 
     public HordeUnit Unit => unit;
     public bool IsStanding => state == State.Standing;
-    public bool IsDown => state == State.Down;
+    public bool CanGetUp => state == State.Down && downTimer <= 0f;
 
     private void Awake()
     {
@@ -65,6 +69,8 @@ public class DuckKnockout : MonoBehaviour
     {
         if (state == State.Down)
         {
+            downTimer -= Time.deltaTime;
+
             float angle = Mathf.Sin(Time.time * rockSpeed) * rockAngle;
             model.transform.localRotation = Quaternion.AngleAxis(angle, Vector3.forward) * downPose;
         }
@@ -90,7 +96,7 @@ public class DuckKnockout : MonoBehaviour
 
     public void GetUp()
     {
-        if (IsDown)
+        if (CanGetUp)
         {
             state = State.GettingUp;
             StartCoroutine(StandUp());
@@ -114,6 +120,7 @@ public class DuckKnockout : MonoBehaviour
 
         transform.position = landingPoint;
         SetModel(downPose, downLift);
+        downTimer = minimumDownTime;
         state = State.Down;
     }
 

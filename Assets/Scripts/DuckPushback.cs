@@ -5,6 +5,7 @@ using UnityEngine;
 /// What losing focus costs: once the crabs reach the ducks, they drive them back and knock
 /// them over one by one. It can never lose the battle, because some ducks always stay on their feet.
 /// When the player is focused again, the fallen ducks get up one by one.
+/// A boss can also knock ducks over while the player is focused.
 /// Put it on the PlayerHorde object. Only ducks with a DuckKnockout can fall, so the hero never does.
 /// </summary>
 public class DuckPushback : MonoBehaviour
@@ -71,6 +72,24 @@ public class DuckPushback : MonoBehaviour
         StandingCount = CountStanding();
     }
 
+    /// <summary>Knocks over the closest ducks around a point, but always leaves enough of them standing.</summary>
+    public void KnockOutAround(Vector3 centre, float radius, int maxCount)
+    {
+        for (int i = 0; i < maxCount && CanKnockOut(); i++)
+        {
+            DuckKnockout victim = FindClosestStanding(centre, radius);
+
+            if (victim == null)
+            {
+                return;
+            }
+
+            Vector3 direction = victim.transform.position - centre;
+            direction.y = 0f;
+            victim.KnockOut(direction.normalized);
+        }
+    }
+
     private void ResetPushback()
     {
         hasContact = false;
@@ -125,9 +144,7 @@ public class DuckPushback : MonoBehaviour
 
     private void KnockOutNextDuck()
     {
-        int minimumStanding = Mathf.CeilToInt(ducks.Length * alwaysStandingShare);
-
-        if (CountStanding() <= minimumStanding)
+        if (!CanKnockOut())
         {
             return;
         }
@@ -151,6 +168,30 @@ public class DuckPushback : MonoBehaviour
         }
     }
 
+    private bool CanKnockOut()
+    {
+        return CountStanding() > Mathf.CeilToInt(ducks.Length * alwaysStandingShare);
+    }
+
+    private DuckKnockout FindClosestStanding(Vector3 centre, float radius)
+    {
+        DuckKnockout closest = null;
+        float shortestSqrDistance = radius * radius;
+
+        foreach (DuckKnockout duck in ducks)
+        {
+            float sqrDistance = (duck.transform.position - centre).sqrMagnitude;
+
+            if (duck.IsStanding && sqrDistance < shortestSqrDistance)
+            {
+                shortestSqrDistance = sqrDistance;
+                closest = duck;
+            }
+        }
+
+        return closest;
+    }
+
     private void UpdateRecovery()
     {
         getUpTimer -= Time.deltaTime;
@@ -164,7 +205,7 @@ public class DuckPushback : MonoBehaviour
 
         foreach (DuckKnockout duck in ducks)
         {
-            if (duck.IsDown)
+            if (duck.CanGetUp)
             {
                 duck.GetUp();
                 return;

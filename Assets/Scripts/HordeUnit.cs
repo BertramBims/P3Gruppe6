@@ -284,7 +284,8 @@ public class HordeUnit : MonoBehaviour
     private bool IsWithinAttackRange()
     {
         // Small buffer, because avoidance often parks agents just outside stoppingDistance.
-        float range = attackRange + agent.radius;
+        // The radius doesn't include the prefab's scale, which matters for big crabs like the boss.
+        float range = attackRange + (agent.radius * transform.lossyScale.x);
         return GetFlatOffsetToTarget().sqrMagnitude <= range * range;
     }
 

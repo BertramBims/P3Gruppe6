@@ -44,7 +44,12 @@ public class BattleCamera : MonoBehaviour
     [Tooltip("Same, for moving closer or further away. Keep it higher, so the view doesn't 'breathe'.")]
     [SerializeField, Min(0.01f)] private float zoomSmoothTime = 1.2f;
 
+    [Header("Shake")]
+    [Tooltip("How fast a shake dies out, in metres per second. Higher = shorter.")]
+    [SerializeField, Min(0.1f)] private float shakeFade = 1.5f;
+
     private Camera cam;
+    private float shakeStrength;
 
     private Vector3 focusPoint;
     private Vector3 focusVelocity;
@@ -59,6 +64,12 @@ public class BattleCamera : MonoBehaviour
     {
         cam = GetComponent<Camera>();
         targetYaw = transform.eulerAngles.y;
+    }
+
+    /// <summary>Strength is how far the camera jumps, in metres. Used for heavy hits.</summary>
+    public void Shake(float strength)
+    {
+        shakeStrength = Mathf.Max(shakeStrength, strength);
     }
 
     // LateUpdate runs after every unit has moved this frame, so the camera never lags a frame behind.
@@ -150,6 +161,15 @@ public class BattleCamera : MonoBehaviour
         Vector3 position = focusPoint - (forward * distance) + (Vector3.up * height);
         Vector3 lookAt = focusPoint + (forward * lookAhead);
 
-        transform.SetPositionAndRotation(position, Quaternion.LookRotation(lookAt - position, Vector3.up));
+        Quaternion rotation = Quaternion.LookRotation(lookAt - position, Vector3.up);
+
+        if (shakeStrength > 0f && Time.deltaTime > 0f)
+        {
+            // Only the position shakes, so the picture moves a little but doesn't spin.
+            position += Random.insideUnitSphere * shakeStrength;
+            shakeStrength = Mathf.MoveTowards(shakeStrength, 0f, shakeFade * Time.deltaTime);
+        }
+
+        transform.SetPositionAndRotation(position, rotation);
     }
 }
