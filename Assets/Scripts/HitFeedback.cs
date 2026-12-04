@@ -20,7 +20,9 @@ public class HitFeedback : MonoBehaviour
     [Header("Damage number")]
     [SerializeField] private bool showDamageNumber = true;
     [SerializeField] private Color numberColor = new Color(1f, 0.9f, 0.3f);
-    [SerializeField] private float numberSize = 3f;
+    [Tooltip("Outline, thickness and drawing on top of everything. Without it the numbers are plain text.")]
+    [SerializeField] private Material numberMaterial;
+    [SerializeField] private float numberSize = 16f;
     [SerializeField] private float numberHeight = 1.6f;
 
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -105,7 +107,7 @@ public class HitFeedback : MonoBehaviour
         if (showDamageNumber)
         {
             Vector3 pos = transform.position + Vector3.up * numberHeight;
-            DamagePopup.Spawn(pos, amount, numberColor, numberSize);
+            DamagePopup.Spawn(pos, amount, numberColor, numberMaterial, numberSize);
         }
     }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -23,6 +24,11 @@ public class SessionRewards : MonoBehaviour
     [SerializeField] private AudioClip _sessionEndSFX;
 
     public GameObject _sessionFinishedMenu;
+
+    [Header("Another cycle button")]
+    [SerializeField] private TMP_Text anotherCycleText;
+    [Tooltip("{0} = break minutes, {1} = focus minutes.")]
+    [SerializeField, TextArea] private string anotherCycleFormat = "ONE MORE CYCLE\n<size=60%>{0} min break, then {1} min focus</size>";
 
     private SetupMenu _setupMenu;
     private float xpCarry;
@@ -109,6 +115,12 @@ public class SessionRewards : MonoBehaviour
 
         AudioManager.Instance.PlaySfxClip(_sessionEndSFX);
         _sessionFinishedMenu.SetActive(true);
+        SetTimerVisible(false);
+
+        if (anotherCycleText != null)
+        {
+            anotherCycleText.text = string.Format(anotherCycleFormat, SetupMenu.BreakMinutes, SetupMenu.SelectedMinutes);
+        }
 
         if (_timeline != null)
         {
@@ -183,8 +195,16 @@ public class SessionRewards : MonoBehaviour
     public void StartAnotherCycle()
     {
         _sessionFinishedMenu.SetActive(false);
+        SetTimerVisible(true);
         if (_timeline != null) _timeline.Resume();
         _setupMenu.ExtendSession();
+    }
+
+    // The clock only says 00:00 when the session is done, and it's in the same place as the buttons.
+    private void SetTimerVisible(bool isVisible)
+    {
+        TMP_Text timerText = GetComponent<SessionTimer>().timerText;
+        if (timerText != null) timerText.gameObject.SetActive(isVisible);
     }
 
     public void BackToMainMenu()

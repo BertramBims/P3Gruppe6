@@ -145,7 +145,8 @@ MonoBehaviour:
   punchScale: 0.18
   showDamageNumber: 1
   numberColor: {r: 1, g: 0.9, b: 0.3, a: 1}
-  numberSize: 3
+  numberMaterial: {fileID: 2100000, guid: 442f2ce03af8e4146acaebe84ef32e3a, type: 2}
+  numberSize: 16
   numberHeight: 1.6
 --- !u!1 &635723832907852556
 GameObject:

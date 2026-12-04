@@ -12,6 +12,7 @@ public class ProcrastinationMonitor : MonoBehaviour
     // The two parts of the score, so other scripts can tell WHY the player is distracted.
     public float FaceScore { get; private set; }   // 0-1, from the (calibrated) webcam reading
     public float AppScore { get; private set; }    // 0-1, > 0 once an unapproved app has been in front for a while
+    public bool IsFaceVisible => _faceDetector != null && _faceDetector.Reading.FacePresent;
     public Diagnostics SystemDiagnostics => _systemDiagnostics;
 
     [Header("Weights - tune these")]
@@ -41,6 +42,5 @@ public class ProcrastinationMonitor : MonoBehaviour
         AppScore = sysScore;
 
         DistractionScore = Mathf.Clamp01(cvScore * _cvWeight + sysScore * _sysWeight);
-        Debug.Log($"Distraction score: {DistractionScore}, diagnostics: {sysScore}, face: {cvScore}");
     }
 }

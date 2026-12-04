@@ -14,6 +14,7 @@ public struct TimelineSegment
     public TimelineState state;
     public float start;     // seconds since the session began (pauses and the done-menu don't count)
     public float duration;
+    public System.DateTime startedAt; // the real clock, so pauses do count
     public float End => start + duration;
 }
 
@@ -30,6 +31,8 @@ public class SessionTimeline : MonoBehaviour
     private bool _recording;
     private float _elapsed;
 
+    public event System.Action Started;
+
     public IReadOnlyList<TimelineSegment> Segments => _segments;
     public float TotalSeconds => _elapsed;
 
@@ -39,6 +42,7 @@ public class SessionTimeline : MonoBehaviour
         _segments.Clear();
         _elapsed = 0f;
         _recording = true;
+        Started?.Invoke();
     }
 
     /// <summary>Stops recording, e.g. while the session-done menu is open.</summary>
@@ -79,7 +83,7 @@ public class SessionTimeline : MonoBehaviour
         }
         else
         {
-            _segments.Add(new TimelineSegment { state = state, start = _elapsed, duration = seconds });
+            _segments.Add(new TimelineSegment { state = state, start = _elapsed, duration = seconds, startedAt = System.DateTime.Now });
         }
 
         _elapsed += seconds;
