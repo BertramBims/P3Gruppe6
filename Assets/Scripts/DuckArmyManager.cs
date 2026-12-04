@@ -11,7 +11,7 @@ public class DuckArmyManager : MonoBehaviour
 {
     public static DuckArmyManager Instance { get; private set; }
 
-    [Tooltip("Every duck and hat in the game.")]
+    [Tooltip("Every duck, hat and level in the game.")]
     [SerializeField] private GameCatalog catalog;
 
     // The player's owned soldiers (loaded from save).
@@ -163,6 +163,18 @@ public class DuckArmyManager : MonoBehaviour
     public void EquipHat(HatType hat)
     {
         if (Progress.TryEquipHat(hat)) Save();
+    }
+
+    /// <summary>Picks where the next battle takes place, and saves the choice.</summary>
+    public void SelectLevel(LevelType level)
+    {
+        if (Progress.TrySelectLevel(level)) Save();
+    }
+
+    /// <summary>Unlocks the next level the first time, and saves it.</summary>
+    public void BeatLevel(LevelType level)
+    {
+        if (Progress.TryBeatLevel(level)) Save();
     }
 
     public void Save()

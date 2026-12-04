@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary>
 /// Third-person camera for the whole duck army: it sits behind the rearmost duck, a bit above,
@@ -26,6 +27,9 @@ public class BattleCamera : MonoBehaviour
 
     [Tooltip("The camera never goes further than this from the army's centre, even if a duck is left far behind.")]
     [SerializeField, Min(5f)] private float maxDistance = 45f;
+
+    [Tooltip("How far past the edge of the walkable ground the camera may go. Keeps it out of trees and walls.")]
+    [SerializeField, Min(0f)] private float maxPastEdge = 10f;
 
     [Header("Direction")]
     [Tooltip("When the middle of the crabs is closer than this to the middle of the ducks, it's a brawl: the camera keeps its direction.")]
@@ -101,7 +105,25 @@ public class BattleCamera : MonoBehaviour
             distance = Mathf.SmoothDamp(distance, GetTargetDistance(ducks, duckCentre), ref distanceVelocity, zoomSmoothTime);
         }
 
+        StayInsideLevel();
         ApplyTransform();
+    }
+
+    // The walkable ground (the NavMesh) ends at trees and walls, so its edge is also the camera's limit.
+    private void StayInsideLevel()
+    {
+        if (!NavMesh.SamplePosition(focusPoint, out NavMeshHit start, height, NavMesh.AllAreas))
+        {
+            return;
+        }
+
+        Vector3 behind = start.position - (Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * distance);
+
+        if (NavMesh.Raycast(start.position, behind, out NavMeshHit edge, NavMesh.AllAreas) && edge.distance + maxPastEdge < distance)
+        {
+            distance = edge.distance + maxPastEdge;
+            distanceVelocity = 0f;
+        }
     }
 
     /// <summary>The marching direction is from the middle of the ducks to the middle of the crabs.</summary>

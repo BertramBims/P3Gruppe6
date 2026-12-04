@@ -16,6 +16,7 @@ public class EnemyHorde : MonoBehaviour
     private const float GroundSearchDistance = 30f;
 
     [Header("Hordes")]
+    [Tooltip("In the battle scene the LevelManager replaces this with the level from the menu.")]
     [SerializeField] private LevelType level;
 
     [Tooltip("Only used in test scenes without a Level.")]
@@ -88,6 +89,17 @@ public class EnemyHorde : MonoBehaviour
                 health.Died -= HandleCrabDied;
             }
         }
+    }
+
+    /// <summary>Must be called before this object's Awake, because that is where the first horde spawns.</summary>
+    public void SetLevel(LevelType newLevel)
+    {
+        level = newLevel;
+    }
+
+    public void SetSpawnPoints(Transform[] newSpawnPoints)
+    {
+        spawnPoints = newSpawnPoints;
     }
 
     public bool IsDefeated()

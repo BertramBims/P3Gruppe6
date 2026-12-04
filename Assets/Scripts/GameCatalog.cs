@@ -2,13 +2,17 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The one list of every duck and hat in the game. Add new ones here and the rest of the game finds them.
+/// The one list of every duck, hat and level in the game. Add new ones here and the rest of the game finds them.
 /// </summary>
 [CreateAssetMenu(fileName = "GameCatalog", menuName = "DuckArmy/Game Catalog")]
 public class GameCatalog : ScriptableObject
 {
     [SerializeField] private DuckSoldierType[] ducks;
     [SerializeField] private HatType[] hats;
+
+    [Header("Levels")]
+    [Tooltip("In order. Beating a level unlocks the next one.")]
+    [SerializeField] private LevelType[] levels;
 
     [Header("Army")]
     [Tooltip("How many different duck types the player can bring.")]
@@ -25,6 +29,7 @@ public class GameCatalog : ScriptableObject
 
     public IReadOnlyList<DuckSoldierType> Ducks => ducks;
     public IReadOnlyList<HatType> Hats => hats;
+    public IReadOnlyList<LevelType> Levels => levels;
 
     public IEnumerable<UnlockableItem> AllItems
     {

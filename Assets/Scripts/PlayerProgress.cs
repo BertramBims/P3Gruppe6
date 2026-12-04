@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// What the player has unlocked, what they are working towards, and which hat is on.
+/// What the player has unlocked and beaten, what they are working towards, and which hat is on.
 /// Focused time fills the current goal. Progress never goes down.
 /// Reads and writes the SaveData directly; DuckArmyManager decides when to save it to disk.
 /// </summary>
@@ -18,9 +18,11 @@ public class PlayerProgress
         this.data = data;
         EnsureGoal();
         LoadArmy();
+        LoadSelectedLevel();
     }
 
     public event Action<UnlockableItem> Unlocked;
+    public event Action<LevelType> LevelUnlocked;
     public event Action Changed; // for UI: anything below may have a new value
 
     /// <summary>The locked item that focused time goes to. Null when everything is unlocked.</summary>
@@ -28,6 +30,9 @@ public class PlayerProgress
 
     /// <summary>The duck types the player brings to battle. Never empty.</summary>
     public IReadOnlyList<DuckSoldierType> Army => army;
+
+    /// <summary>The level the next battle takes place in. Null only if the catalog has no levels.</summary>
+    public LevelType SelectedLevel { get; private set; }
 
     public int MaxArmyTypes => catalog.MaxArmyTypes;
     public int ArmySize => catalog.GetArmySize(army.Count);
@@ -130,6 +135,53 @@ public class PlayerProgress
         return true;
     }
 
+    public bool IsLevelBeaten(LevelType level)
+    {
+        return data.beatenLevelIds.Contains(level.Id);
+    }
+
+    /// <summary>The first level is always open. The others open when the one before them is beaten.</summary>
+    public bool IsLevelUnlocked(LevelType level)
+    {
+        LevelType previous = GetPreviousLevel(level);
+        return previous == null || IsLevelBeaten(previous);
+    }
+
+    /// <summary>Null for the first level.</summary>
+    public LevelType GetPreviousLevel(LevelType level)
+    {
+        return GetLevelBeside(level, -1);
+    }
+
+    public bool TrySelectLevel(LevelType level)
+    {
+        if (level == null || level == SelectedLevel || !IsLevelUnlocked(level)) return false;
+
+        SelectedLevel = level;
+        data.selectedLevelId = level.Id;
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Returns false if the level was already beaten.</summary>
+    public bool TryBeatLevel(LevelType level)
+    {
+        if (IsLevelBeaten(level)) return false;
+
+        data.beatenLevelIds.Add(level.Id);
+        LevelType next = GetLevelBeside(level, 1);
+
+        if (next != null)
+        {
+            // The next session starts in the new level, unless the player picks another one.
+            TrySelectLevel(next);
+            LevelUnlocked?.Invoke(next);
+        }
+
+        Changed?.Invoke();
+        return true;
+    }
+
     public void AddFocusedTime(float seconds)
     {
         if (seconds <= 0f) return;
@@ -204,6 +256,31 @@ public class PlayerProgress
         {
             AddToArmy(duck);
         }
+    }
+
+    private void LoadSelectedLevel()
+    {
+        foreach (LevelType level in catalog.Levels)
+        {
+            // The first one is the fallback, for a new game or a level that was removed from the game.
+            if (SelectedLevel == null || (level.Id == data.selectedLevelId && IsLevelUnlocked(level)))
+            {
+                SelectedLevel = level;
+            }
+        }
+    }
+
+    private LevelType GetLevelBeside(LevelType level, int offset)
+    {
+        IReadOnlyList<LevelType> levels = catalog.Levels;
+
+        for (int i = 0; i < levels.Count; i++)
+        {
+            int other = i + offset;
+            if (levels[i] == level && other >= 0 && other < levels.Count) return levels[other];
+        }
+
+        return null;
     }
 
     // There is always a goal while something is locked: the saved one, or else the quickest to unlock.

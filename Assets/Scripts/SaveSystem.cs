@@ -15,6 +15,8 @@ public class SaveData
     public string equippedHatId = "";
     public List<string> armyIds = new List<string>();
     public float totalFocusedSeconds;
+    public List<string> beatenLevelIds = new List<string>();
+    public string selectedLevelId = "";
 }
 
 [Serializable]

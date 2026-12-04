@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 132fbdf0937031b4d9a5811e5d4198dd, type: 3}
   m_Name: Level-Beach
   m_EditorClassIdentifier: Assembly-CSharp::LevelType
+  displayName: Beach
+  environment: {fileID: 0}
+  baseStrength: 1
   hordes:
   - groups:
     - prefab: {fileID: 55448575811381988, guid: 6ee8816dfc2a8a4409e38494dc13c492, type: 3}

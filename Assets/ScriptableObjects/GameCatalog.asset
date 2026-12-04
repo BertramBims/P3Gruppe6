@@ -21,3 +21,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7100afc1fdb76264e944b5cbebe649ee, type: 2}
   - {fileID: 11400000, guid: f92cb069f867e3e45b9fbab7aecf22f1, type: 2}
   - {fileID: 11400000, guid: 8ae5abcc33ff96f4d96cecaf17deb050, type: 2}
+  levels:
+  - {fileID: 11400000, guid: 077be83e18014004fb0842b4b8b0d745, type: 2}
+  - {fileID: 11400000, guid: fd07f61568feeb44ca59998da65eb0b1, type: 2}
+  - {fileID: 11400000, guid: c7d6802e86a8faa448241e8f9347be14, type: 2}
+  maxArmyTypes: 3
+  baseArmySize: 12
+  ducksPerExtraType: 4

@@ -50,6 +50,7 @@ public class SessionRewards : MonoBehaviour
 
         fighters = DuckArmyManager.Instance.GetArmySoldiers();
         DuckArmyManager.Instance.Progress.Unlocked += HandleUnlocked;
+        DuckArmyManager.Instance.Progress.LevelUnlocked += HandleLevelUnlocked;
     }
 
     private void OnDestroy()
@@ -57,8 +58,10 @@ public class SessionRewards : MonoBehaviour
         // Leaving in the middle of a session, or while the XP bar is still filling, keeps everything earned.
         GrantRemainingRewards();
 
-        if (DuckArmyManager.Instance != null)
-            DuckArmyManager.Instance.Progress.Unlocked -= HandleUnlocked;
+        if (DuckArmyManager.Instance == null) return;
+
+        DuckArmyManager.Instance.Progress.Unlocked -= HandleUnlocked;
+        DuckArmyManager.Instance.Progress.LevelUnlocked -= HandleLevelUnlocked;
     }
 
     // Runs before objects are destroyed, so the army manager still exists.
@@ -169,6 +172,11 @@ public class SessionRewards : MonoBehaviour
     private void HandleUnlocked(UnlockableItem item)
     {
         unlockedThisSession.Add(item.DisplayName);
+    }
+
+    private void HandleLevelUnlocked(LevelType level)
+    {
+        unlockedThisSession.Add(level.DisplayName);
     }
 
     // Hooked to the "Another cycle" button in the done menu.

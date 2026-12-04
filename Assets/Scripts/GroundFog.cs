@@ -9,6 +9,7 @@ using UnityEngine;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class GroundFog : MonoBehaviour
 {
+    [Tooltip("Empty = the scene's terrain. Without any terrain the ground is flat, at this object's height.")]
     [SerializeField] private Terrain _terrain;
 
     [Tooltip("Width and length of the fogged area in metres.")]
@@ -62,7 +63,6 @@ public class GroundFog : MonoBehaviour
         transform.hasChanged = false;
 
         Terrain terrain = _terrain != null ? _terrain : Terrain.activeTerrain;
-        if (terrain == null) return;
 
         if (_mesh == null)
         {
@@ -87,7 +87,9 @@ public class GroundFog : MonoBehaviour
                 float offsetZ = z * step - half;
                 Vector3 world = transform.position + new Vector3(offsetX, 0f, offsetZ);
 
-                float ground = terrain.SampleHeight(world) + terrain.transform.position.y;
+                float ground = terrain != null
+                    ? terrain.SampleHeight(world) + terrain.transform.position.y
+                    : transform.position.y;
                 ground = Mathf.Max(ground, _waterLevel);
                 world.y = ground + _height;
 

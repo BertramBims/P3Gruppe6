@@ -40,6 +40,9 @@ public class HordeView : MonoBehaviour
     [Tooltip("{0} = the XP that every duck type in the army got.")]
     [SerializeField] private string victoryFormat = "BOSS BEATEN!  +{0} XP";
 
+    [Tooltip("{0} = the name of the new level. Comes under the text above.")]
+    [SerializeField] private string newLevelFormat = "NEW LEVEL: {0}";
+
     private CanvasGroup group;
     private float announcementTimer;
     private int shownCrabs = -1;
@@ -66,6 +69,19 @@ public class HordeView : MonoBehaviour
     private void Start()
     {
         HandleSpawned();
+
+        if (DuckArmyManager.Instance != null)
+        {
+            DuckArmyManager.Instance.Progress.LevelUnlocked += HandleLevelUnlocked;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (DuckArmyManager.Instance != null)
+        {
+            DuckArmyManager.Instance.Progress.LevelUnlocked -= HandleLevelUnlocked;
+        }
     }
 
     private void Update()
@@ -103,6 +119,12 @@ public class HordeView : MonoBehaviour
     private void HandleBossDefeated(int xp)
     {
         Announce(string.Format(victoryFormat, xp), victoryColor);
+    }
+
+    // Comes right after the boss is beaten, so it's added to that announcement.
+    private void HandleLevelUnlocked(LevelType level)
+    {
+        Announce(announcementText.text + "\n" + string.Format(newLevelFormat, level.DisplayName), victoryColor);
     }
 
     private void Announce(string message, Color color)
